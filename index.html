@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Market Matrix</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --black:#020406;--dark:#070b10;--panel:#0a1018;--panel2:#0d1520;
+  --border:#0e1d2b;--border2:#172840;
+  --green:#00ff87;--g2:#00c96a;--g3:#004d28;--g4:#001a0e;
+  --amber:#f5a623;--red:#ff3b55;--blue:#00aaff;--purple:#9b6dff;
+  --muted:#243545;--muted2:#344e63;--text:#98b8cc;--bright:#dff0ff;
+  --mono:'IBM Plex Mono',monospace;--display:'Syne',sans-serif;
+}
+html,body{height:100%}
+body{background:var(--black);color:var(--text);font-family:var(--mono);overflow:hidden}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,255,135,.008) 2px,rgba(0,255,135,.008) 4px);pointer-events:none;z-index:9998}
+::-webkit-scrollbar{width:3px;height:3px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--g3);border-radius:2px}
+
+/* ── APP SHELL ── */
+.app{display:flex;height:100vh;overflow:hidden}
+
+/* ── SIDEBAR ── */
+.sb{width:200px;min-width:200px;background:var(--dark);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;position:relative;z-index:10}
+.sb-logo{padding:14px 14px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-shrink:0}
+.logo-dot{width:8px;height:8px;min-width:8px;background:var(--green);border-radius:50%;box-shadow:0 0 8px var(--green);animation:pulse 2s ease-in-out infinite;flex-shrink:0}
+@keyframes pulse{0%,100%{box-shadow:0 0 8px var(--green)}50%{box-shadow:0 0 2px var(--green);opacity:.5}}
+.logo-txt{font-family:var(--display);font-weight:800;font-size:14px;color:var(--bright);letter-spacing:.06em;line-height:1.15}
+.logo-txt span{display:block;color:var(--green);font-size:13px}
+.sb-nav{flex:1;padding:8px 6px;display:flex;flex-direction:column;gap:1px;overflow-y:auto;overflow-x:hidden}
+.ni{display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:10px;font-weight:500;letter-spacing:.05em;color:var(--muted2);cursor:pointer;border:1px solid transparent;transition:all .15s;text-transform:uppercase;white-space:nowrap;position:relative}
+.ni:hover{color:var(--text);background:rgba(0,255,135,.04);border-color:var(--border)}
+.ni.active{color:var(--green);background:rgba(0,255,135,.07);border-color:var(--g3)}
+.ni-ic{font-size:11px;width:14px;text-align:center;flex-shrink:0}
+.ni-badge{margin-left:auto;background:var(--g3);color:var(--green);font-size:8px;padding:1px 5px;border-radius:2px;font-weight:700;flex-shrink:0;min-width:16px;text-align:center}
+.ni-badge.red{background:rgba(255,59,85,.2);color:var(--red)}
+.ni-badge.amber{background:rgba(245,166,35,.15);color:var(--amber)}
+.ni-badge.new{animation:badgepulse 1.5s ease-in-out infinite}
+@keyframes badgepulse{0%,100%{opacity:1}50%{opacity:.4}}
+.sep{height:1px;background:var(--border);margin:6px 4px}
+.sb-status{padding:10px 12px;border-top:1px solid var(--border);flex-shrink:0}
+.sr{display:flex;align-items:center;gap:6px;font-size:9px;color:var(--muted2);padding:2px 0;white-space:nowrap}
+.sd{width:5px;height:5px;min-width:5px;border-radius:50%;flex-shrink:0}
+.sd.g{background:var(--green);box-shadow:0 0 4px var(--green);animation:pulse 2s ease-in-out infinite}
+.sd.a{background:var(--amber)}
+.sd.o{background:var(--muted)}
+.sv{margin-left:auto;font-size:9px;color:var(--text);flex-shrink:0}
+
+/* ── MAIN ── */
+.main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:44px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:var(--dark);border-bottom:1px solid var(--border);gap:10px}
+.tb-title{font-family:var(--display);font-size:12px;font-weight:700;color:var(--bright);white-space:nowrap;flex-shrink:0}
+.tb-right{display:flex;align-items:center;gap:10px;min-width:0}
+.tb-prices{display:flex;gap:12px;font-size:10px;overflow:hidden}
+.tp-item{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.tp-sym{color:var(--muted2)}.tp-val{font-weight:600}.tp-chg{font-size:9px}
+.up{color:var(--green)}.dn{color:var(--red)}
+.tb-notif{position:relative;cursor:pointer;padding:5px;color:var(--muted2);transition:color .2s;flex-shrink:0;font-size:14px}
+.tb-notif:hover{color:var(--green)}
+.notif-dot{position:absolute;top:3px;right:3px;width:7px;height:7px;background:var(--red);border-radius:50%;border:1px solid var(--dark);animation:badgepulse 1.5s ease-in-out infinite}
+.tb-avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--g3),var(--blue));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--bright);cursor:pointer;flex-shrink:0;border:1px solid var(--border2)}
+.tb-btn{padding:5px 12px;font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border:none;white-space:nowrap;flex-shrink:0;background:var(--green);color:var(--black);clip-path:polygon(5px 0%,100% 0%,calc(100% - 5px) 100%,0% 100%);transition:all .2s}
+.tb-btn:hover{background:var(--bright);box-shadow:0 0 14px rgba(0,255,135,.4)}
+
+.ticker-strip{background:var(--panel);border-bottom:1px solid var(--border);padding:5px 0;overflow:hidden;flex-shrink:0}
+.ticker-track{display:flex;animation:tick 30s linear infinite;white-space:nowrap}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.ti{display:inline-flex;align-items:center;gap:6px;padding:0 18px;font-size:9px;border-right:1px solid var(--border)}
+.ti-n{color:var(--muted2)}.ti-p{color:var(--bright);font-weight:500}.ti-c.up{color:var(--green)}.ti-c.dn{color:var(--red)}
+
+.content{flex:1;overflow-y:auto;padding:20px 24px}
+
+/* ── PAGES ── */
+.page{display:none;animation:fadein .2s ease}
+.page.active{display:block}
+@keyframes fadein{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+/* ── PAGE HEADER ── */
+.ph{margin-bottom:20px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ph-left{}
+.plb{font-size:9px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--green);margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.plb::after{content:'';width:30px;height:1px;background:var(--g3)}
+.pt{font-family:var(--display);font-size:22px;font-weight:800;color:var(--bright);line-height:1.1;margin-bottom:3px}
+.ps{font-size:10px;color:var(--muted2);line-height:1.6}
+.ph-btn{padding:7px 16px;font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border:none;white-space:nowrap;flex-shrink:0;background:var(--green);color:var(--black);clip-path:polygon(5px 0%,100% 0%,calc(100% - 5px) 100%,0% 100%);transition:all .2s;margin-top:4px}
+.ph-btn:hover{background:var(--bright)}
+.ph-btn.ghost{background:transparent;color:var(--text);border:1px solid var(--border2);clip-path:none;padding:6px 14px}
+.ph-btn.ghost:hover{border-color:var(--green);color:var(--green)}
+
+/* ── GRIDS ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.g-2-1{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+.g-1-2{display:grid;grid-template-columns:1fr 2fr;gap:12px}
+
+/* ── CARDS ── */
+.card{background:var(--panel);border:1px solid var(--border);padding:16px;position:relative;overflow:hidden;transition:border-color .2s}
+.card:hover{border-color:var(--border2)}
+.card-top{position:absolute;top:0;left:0;right:0;height:2px}
+.card-top.g{background:linear-gradient(90deg,transparent,var(--g3),transparent)}
+.card-top.a{background:linear-gradient(90deg,transparent,rgba(245,166,35,.5),transparent)}
+.card-top.r{background:linear-gradient(90deg,transparent,rgba(255,59,85,.4),transparent)}
+.card-top.b{background:linear-gradient(90deg,transparent,rgba(0,170,255,.4),transparent)}
+.card-top.p{background:linear-gradient(90deg,transparent,rgba(155,109,255,.4),transparent)}
+.cl{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted2);margin-bottom:6px;display:flex;align-items:center;justify-content:space-between}
+.cv{font-family:var(--display);font-size:24px;font-weight:800;color:var(--bright);line-height:1}
+.cs{font-size:10px;color:var(--muted2);margin-top:4px}
+.mini-chart{height:36px;width:100%;margin-top:8px}
+
+/* ── TERMINAL ── */
+.term{background:var(--panel);border:1px solid var(--border);position:relative;overflow:hidden}
+.term::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--green),transparent);animation:scanl 4s ease-in-out infinite}
+@keyframes scanl{0%{transform:translateX(-100%);opacity:0}40%{opacity:1}100%{transform:translateX(100%);opacity:0}}
+.term-h{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;border-bottom:1px solid var(--border);background:rgba(0,0,0,.3)}
+.term-dots{display:flex;gap:4px}
+.term-dots span{width:5px;height:5px;border-radius:50%}
+.term-dots span:nth-child(1){background:#ff5f57}
+.term-dots span:nth-child(2){background:#febc2e}
+.term-dots span:nth-child(3){background:#28c840}
+.term-title{font-size:9px;color:var(--muted2);letter-spacing:.1em;text-transform:uppercase}
+.term-live{font-size:9px;display:flex;align-items:center;gap:4px}
+.term-live.g{color:var(--green)}.term-live.a{color:var(--amber)}.term-live.b{color:var(--blue)}
+.term-body{padding:10px 12px;font-size:10px;overflow-y:auto}
+.term-body::-webkit-scrollbar{width:2px}
+
+/* ── PRICE TABLE ── */
+.ptable{width:100%;border-collapse:collapse;font-size:11px}
+.ptable th{padding:6px 8px;text-align:left;font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted2);border-bottom:1px solid var(--border);font-weight:500}
+.ptable th:not(:first-child){text-align:right}
+.ptable td{padding:8px 8px;border-bottom:1px solid rgba(14,29,43,.6)}
+.ptable tr:hover td{background:rgba(0,255,135,.02)}
+.ptable tr:last-child td{border-bottom:none}
+.ptable td:not(:first-child){text-align:right}
+.p-sym{color:var(--bright);font-weight:700;font-size:11px}
+.p-nm{color:var(--muted2);font-size:10px}
+.p-pr{color:var(--text);font-weight:500}
+.p-ch{font-weight:600;font-size:10px}
+.sparkwrap{width:60px;display:inline-block}
+
+/* ── LOG LINES ── */
+.ll{display:flex;gap:7px;padding:2px 0;line-height:1.6;opacity:0;animation:ap .2s ease forwards}
+.lt{color:var(--muted);flex-shrink:0;font-size:9px;width:55px}
+.la{flex-shrink:0;width:120px;font-size:9px}
+.la.monitor{color:var(--green)}.la.notify{color:var(--amber)}.la.memory{color:var(--purple)}.la.research{color:var(--blue)}.la.goal{color:var(--red)}.la.summary{color:#00d4aa}
+.lm{color:var(--text);font-size:9px}
+.ok{color:var(--green)}.warn{color:var(--amber)}.val{color:var(--blue)}.err{color:var(--red)}
+.cur{display:inline-block;width:5px;height:10px;background:var(--green);animation:blink 1s step-end infinite;vertical-align:text-bottom;margin-left:2px}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+@keyframes ap{from{opacity:0;transform:translateX(-3px)}to{opacity:1;transform:none}}
+
+/* ── NOTIFICATIONS ── */
+.notif-panel{position:fixed;top:44px;right:0;width:340px;height:calc(100vh - 44px);background:var(--dark);border-left:1px solid var(--border);z-index:200;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .25s ease}
+.notif-panel.open{transform:translateX(0)}
+.notif-hdr{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.notif-hdr-title{font-family:var(--display);font-size:13px;font-weight:700;color:var(--bright)}
+.notif-hdr-sub{font-size:9px;color:var(--muted2);margin-top:1px}
+.notif-close{background:none;border:none;color:var(--muted2);cursor:pointer;font-size:16px;padding:2px;transition:color .2s;line-height:1}
+.notif-close:hover{color:var(--bright)}
+.notif-tabs{display:flex;border-bottom:1px solid var(--border);flex-shrink:0}
+.ntab{flex:1;padding:8px;font-size:9px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted2);cursor:pointer;text-align:center;border-bottom:2px solid transparent;transition:all .15s}
+.ntab.active{color:var(--green);border-bottom-color:var(--green)}
+.ntab:hover{color:var(--text)}
+.notif-list{flex:1;overflow-y:auto;padding:8px}
+.notif-list::-webkit-scrollbar{width:2px}
+.notif-item{padding:12px;border:1px solid var(--border);margin-bottom:6px;cursor:pointer;transition:all .2s;position:relative}
+.notif-item:hover{border-color:var(--border2);background:var(--panel)}
+.notif-item.unread{border-left:2px solid var(--green)}
+.notif-item.unread-red{border-left:2px solid var(--red)}
+.notif-item.unread-amber{border-left:2px solid var(--amber)}
+.ni-type{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.ni-icon{font-size:12px}
+.ni-tag{font-size:8px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:1px 6px;border-radius:2px}
+.ni-tag.alert{background:rgba(255,59,85,.15);color:var(--red)}
+.ni-tag.report{background:rgba(0,170,255,.15);color:var(--blue)}
+.ni-tag.summary{background:rgba(0,212,170,.15);color:#00d4aa}
+.ni-tag.memory{background:rgba(155,109,255,.15);color:var(--purple)}
+.ni-title{font-size:11px;font-weight:600;color:var(--bright);margin-bottom:3px}
+.ni-body{font-size:10px;color:var(--text);line-height:1.5;margin-bottom:5px}
+.ni-time{font-size:9px;color:var(--muted2)}
+.ni-unread-dot{position:absolute;top:10px;right:10px;width:6px;height:6px;background:var(--green);border-radius:50%}
+.notif-empty{padding:32px 16px;text-align:center;font-size:11px;color:var(--muted2)}
+.mark-read-btn{width:100%;padding:8px;font-family:var(--mono);font-size:9px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted2);transition:all .2s;flex-shrink:0;margin:0}
+.mark-read-btn:hover{color:var(--green);border-color:var(--g3)}
+
+/* ── PORTFOLIO ── */
+.portfolio-bar{display:flex;height:8px;border-radius:2px;overflow:hidden;margin:10px 0;gap:1px}
+.pb-seg{height:100%;transition:width 1s ease;cursor:pointer;position:relative}
+.pb-seg:hover{filter:brightness(1.3)}
+.portfolio-legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.pl-item{display:flex;align-items:center;gap:5px;font-size:9px;color:var(--text)}
+.pl-dot{width:6px;height:6px;border-radius:1px;flex-shrink:0}
+
+/* ── CHART AREA ── */
+.chart-wrap{position:relative;height:180px;margin-top:6px}
+canvas{width:100%!important}
+
+/* ── AGENT CARDS ── */
+.ag-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border:1px solid var(--border);margin-bottom:16px}
+.agc{background:var(--panel);padding:18px 14px;position:relative;overflow:hidden;transition:background .2s;cursor:pointer}
+.agc::before{content:'';position:absolute;top:0;left:0;width:100%;height:2px;transition:all .2s}
+.agc.cg::before{background:var(--g3)}.agc.ca::before{background:rgba(245,166,35,.3)}.agc.cb::before{background:rgba(0,170,255,.25)}.agc.cp::before{background:rgba(155,109,255,.25)}.agc.cr::before{background:rgba(255,59,85,.25)}
+.agc:hover{background:var(--panel2)}
+.agc.cg:hover::before{background:var(--green)}.agc.ca:hover::before{background:var(--amber)}.agc.cb:hover::before{background:var(--blue)}.agc.cp:hover::before{background:var(--purple)}.agc.cr:hover::before{background:var(--red)}
+.agc-icon{font-size:18px;margin-bottom:9px;display:block}
+.agc-name{font-family:var(--display);font-size:12px;font-weight:700;color:var(--bright);margin-bottom:2px}
+.agc-trig{font-size:8px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted2);margin-bottom:7px;display:flex;align-items:center;gap:3px}
+.agc-trig::before{content:'';width:3px;height:3px;border-radius:50%;background:var(--green);flex-shrink:0}
+.agc-desc{font-size:9px;color:var(--text);line-height:1.6}
+.agc-badge{position:absolute;top:9px;right:9px;font-size:8px;letter-spacing:.05em;font-weight:600}
+.live{color:var(--green)}.idle{color:var(--muted2)}.sched{color:var(--amber)}.run{color:var(--blue)}
+.agc-stats{display:flex;gap:10px;margin-top:10px;padding-top:8px;border-top:1px solid var(--border)}
+.agc-stat{font-size:9px;color:var(--muted2)}.agc-stat span{color:var(--text)}
+
+/* ── GOALS ── */
+.gl{display:flex;flex-direction:column;gap:6px}
+.gi{background:var(--panel);border:1px solid var(--border);padding:12px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s}
+.gi:hover{border-color:var(--border2);background:var(--panel2)}
+.gi.active{border-left:2px solid var(--g3)}
+.gdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.gdot.on{background:var(--green);box-shadow:0 0 5px var(--green)}.gdot.pa{background:var(--amber)}.gdot.dn{background:var(--muted)}
+.gt{font-family:var(--display);font-size:12px;font-weight:700;color:var(--bright)}
+.gm{font-size:9px;color:var(--muted2);margin-top:1px}
+.gtags{display:flex;gap:3px;flex-wrap:wrap;margin-top:4px}
+.gtag{font-size:8px;padding:1px 5px;border:1px solid var(--border2);color:var(--muted2)}
+.gpw{width:90px;flex-shrink:0;text-align:right}
+.gpc{font-size:9px;color:var(--muted2)}
+.gpb{height:2px;background:var(--border);border-radius:1px;margin-top:3px}
+.gpf{height:100%;background:var(--green);border-radius:1px;transition:width 1.2s ease}
+
+/* ── ALERTS ── */
+.al-list{display:flex;flex-direction:column;gap:6px}
+.ali{background:var(--panel);border:1px solid var(--border);padding:12px 14px;display:flex;align-items:center;gap:10px;transition:all .2s;cursor:pointer}
+.ali:hover{border-color:var(--border2)}
+.ali.trig{border-color:rgba(255,59,85,.35);background:rgba(255,59,85,.03)}
+.ali-icon{font-size:14px;flex-shrink:0}.ali-name{font-size:11px;font-weight:600;color:var(--bright)}
+.ali-cond{font-size:9px;color:var(--muted2);margin-top:2px}
+.ali-pill{margin-left:auto;padding:2px 8px;font-size:8px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;flex-shrink:0}
+.p-act{background:rgba(0,255,135,.1);color:var(--green);border:1px solid var(--g3)}
+.p-tri{background:rgba(255,59,85,.12);color:var(--red);border:1px solid rgba(255,59,85,.3)}
+.p-pau{background:rgba(36,53,69,.4);color:var(--muted2);border:1px solid var(--border)}
+
+/* ── CHAT ── */
+.chat-wrap{display:grid;grid-template-columns:210px 1fr;gap:12px;height:calc(100vh - 148px)}
+.chat-sb{background:var(--panel);border:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.csb-h{padding:9px 12px;border-bottom:1px solid var(--border);font-size:9px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted2);display:flex;align-items:center;justify-content:space-between}
+.ncb{background:none;border:none;color:var(--green);font-size:15px;cursor:pointer;line-height:1;transition:transform .2s}
+.ncb:hover{transform:scale(1.2)}
+.c-list{flex:1;overflow-y:auto;padding:5px}
+.c-list::-webkit-scrollbar{width:2px}
+.cli{padding:8px 9px;cursor:pointer;border:1px solid transparent;font-size:10px;color:var(--muted2);margin-bottom:1px;transition:all .15s}
+.cli:hover{color:var(--text);border-color:var(--border)}
+.cli.ac{color:var(--bright);border-color:var(--g3);background:rgba(0,255,135,.04)}
+.cli-t{font-weight:600;margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px}
+.cli-d{font-size:8px;color:var(--muted)}
+.chat-main{background:var(--panel);border:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.chat-h{padding:9px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-shrink:0}
+.ca-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 5px var(--green);flex-shrink:0}
+.ca-name{font-size:11px;font-weight:600;color:var(--bright)}
+.ca-model{font-size:9px;color:var(--muted2);margin-left:4px}
+.ca-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.mem-pill{font-size:8px;padding:2px 7px;background:rgba(155,109,255,.15);color:var(--purple);border:1px solid rgba(155,109,255,.25);letter-spacing:.05em}
+.chat-msgs{flex:1;overflow-y:auto;padding:14px 14px;display:flex;flex-direction:column;gap:10px}
+.chat-msgs::-webkit-scrollbar{width:2px}
+.msg{max-width:85%;display:flex;flex-direction:column;gap:3px}
+.msg.u{align-self:flex-end;align-items:flex-end}
+.msg.a{align-self:flex-start;align-items:flex-start}
+.mb{padding:9px 12px;font-size:11px;line-height:1.7;border:1px solid}
+.msg.u .mb{background:var(--g4);border-color:var(--g3);color:var(--bright)}
+.msg.a .mb{background:rgba(0,0,0,.35);border-color:var(--border);color:var(--text)}
+.mt{font-size:8px;color:var(--muted)}
+.typing{display:flex;align-items:center;gap:3px;padding:9px 12px;background:rgba(0,0,0,.35);border:1px solid var(--border);width:fit-content}
+.typing span{width:4px;height:4px;background:var(--muted2);border-radius:50%;animation:td 1.2s ease-in-out infinite}
+.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+@keyframes td{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-4px)}}
+.chat-input-area{padding:9px 12px;border-top:1px solid var(--border);flex-shrink:0;display:flex;gap:6px;align-items:flex-end}
+.cinput{flex:1;background:rgba(0,0,0,.4);border:1px solid var(--border);padding:8px 11px;font-family:var(--mono);font-size:11px;color:var(--bright);outline:none;resize:none;height:36px;transition:border-color .2s;line-height:1.4}
+.cinput:focus{border-color:var(--g3)}
+.cinput::placeholder{color:var(--muted)}
+.csend{padding:0 14px;height:36px;background:var(--green);color:var(--black);border:none;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.06em;cursor:pointer;clip-path:polygon(5px 0%,100% 0%,calc(100% - 5px) 100%,0% 100%);transition:all .2s;flex-shrink:0}
+.csend:hover{background:var(--bright)}
+.chat-tools{display:flex;gap:4px;padding:5px 12px 0;flex-shrink:0;border-top:1px solid var(--border)}
+.ctool{font-size:8px;padding:3px 8px;color:var(--muted2);border:1px solid var(--border);cursor:pointer;transition:all .15s;letter-spacing:.04em;text-transform:uppercase}
+.ctool:hover{color:var(--green);border-color:var(--g3)}
+.ctool.active-tool{color:var(--green);border-color:var(--g3);background:rgba(0,255,135,.05)}
+
+/* ── SETTINGS ── */
+.sets-wrap{display:grid;grid-template-columns:175px 1fr;gap:14px}
+.sets-nav{background:var(--panel);border:1px solid var(--border);padding:5px}
+.sni{padding:8px 10px;font-size:10px;color:var(--muted2);cursor:pointer;border:1px solid transparent;margin-bottom:1px;letter-spacing:.04em;transition:all .15s}
+.sni:hover{color:var(--text);border-color:var(--border)}
+.sni.asn{color:var(--green);border-color:var(--g3);background:rgba(0,255,135,.04)}
+.sets-panel{background:var(--panel);border:1px solid var(--border);padding:20px}
+.ss{display:none}.ss.active{display:block}
+.stitle{font-family:var(--display);font-size:14px;font-weight:700;color:var(--bright);margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.srow{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--border)}
+.srow:last-of-type{border-bottom:none}
+.slb{font-size:11px;color:var(--text);font-weight:500}
+.sds{font-size:9px;color:var(--muted2);margin-top:2px}
+.sinput{background:rgba(0,0,0,.4);border:1px solid var(--border);padding:6px 10px;font-family:var(--mono);font-size:10px;color:var(--bright);outline:none;width:200px;transition:border-color .2s}
+.sinput:focus{border-color:var(--g3)}
+select.sinput option{background:var(--dark)}
+.toggle{width:32px;height:18px;background:var(--muted);border-radius:9px;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
+.toggle.on{background:var(--g3)}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:12px;height:12px;background:var(--muted2);border-radius:50%;transition:all .2s}
+.toggle.on::after{left:17px;background:var(--green)}
+.sbtn{padding:7px 18px;background:var(--green);color:var(--black);border:none;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;clip-path:polygon(5px 0%,100% 0%,calc(100% - 5px) 100%,0% 100%);margin-top:16px;transition:all .2s}
+.sbtn:hover{background:var(--bright)}
+.api-status{display:flex;align-items:center;gap:5px;font-size:9px}
+.api-ok{color:var(--green)}.api-err{color:var(--red)}
+
+/* ── DOCS ── */
+.docs-wrap{display:grid;grid-template-columns:175px 1fr;gap:14px}
+.docs-nav{background:var(--panel);border:1px solid var(--border);padding:5px;align-self:start;position:sticky;top:0}
+.dn-sec{font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding:9px 10px 3px;font-weight:600}
+.dn-item{padding:6px 10px;font-size:10px;color:var(--muted2);cursor:pointer;border:1px solid transparent;margin-bottom:1px;display:block;transition:all .15s}
+.dn-item:hover{color:var(--text);border-color:var(--border)}
+.dn-item.adn{color:var(--green);border-color:var(--g3);background:rgba(0,255,135,.04)}
+.docs-panel{background:var(--panel);border:1px solid var(--border);padding:22px}
+.ds{display:none}.ds.active{display:block}
+.dh1{font-family:var(--display);font-size:19px;font-weight:800;color:var(--bright);margin-bottom:6px}
+.dh2{font-family:var(--display);font-size:13px;font-weight:700;color:var(--bright);margin:18px 0 7px;padding-bottom:5px;border-bottom:1px solid var(--border)}
+.dp{font-size:11px;color:var(--text);line-height:1.8;margin-bottom:10px}
+.dcode{background:rgba(0,0,0,.4);border:1px solid var(--border);border-left:3px solid var(--g3);padding:11px 13px;font-size:10px;color:var(--green);line-height:1.7;margin:10px 0;overflow-x:auto;white-space:pre}
+.dnote{background:rgba(0,255,135,.04);border:1px solid var(--g3);padding:9px 11px;font-size:10px;color:var(--text);line-height:1.7;margin:10px 0}
+.dnote strong{color:var(--green)}
+.dtable{width:100%;border-collapse:collapse;font-size:10px;margin:10px 0}
+.dtable th{padding:6px 9px;text-align:left;font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted2);border-bottom:1px solid var(--border);font-weight:500}
+.dtable td{padding:7px 9px;border-bottom:1px solid rgba(14,29,43,.5);color:var(--text)}
+.dtable td:first-child{color:var(--green);font-weight:500}
+.dtag{display:inline;padding:1px 5px;background:var(--g4);border:1px solid var(--g3);color:var(--green);font-size:9px}
+
+/* ── REPORTS ── */
+.rep-list{display:flex;flex-direction:column;gap:6px}
+.rep-item{background:var(--panel);border:1px solid var(--border);padding:13px 16px;cursor:pointer;transition:all .2s}
+.rep-item:hover{border-color:var(--border2);background:var(--panel2)}
+.rep-header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:5px}
+.rep-title{font-family:var(--display);font-size:12px;font-weight:700;color:var(--bright)}
+.rep-tag{font-size:8px;padding:2px 7px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;flex-shrink:0}
+.rep-tag.blue{background:rgba(0,170,255,.12);color:var(--blue);border:1px solid rgba(0,170,255,.25)}
+.rep-tag.green{background:rgba(0,255,135,.1);color:var(--green);border:1px solid var(--g3)}
+.rep-meta{font-size:9px;color:var(--muted2);margin-bottom:6px}
+.rep-preview{font-size:10px;color:var(--text);line-height:1.6;border-left:2px solid var(--g3);padding-left:8px}
+.rep-footer{display:flex;align-items:center;gap:10px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}
+.rep-stat{font-size:9px;color:var(--muted2)}
+.rep-stat span{color:var(--text)}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:20px;right:20px;padding:9px 16px;font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.07em;z-index:9999;opacity:0;transform:translateY(5px);transition:all .25s;pointer-events:none;clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);display:flex;align-items:center;gap:7px}
+#toast.g{background:var(--green);color:var(--black)}
+#toast.r{background:var(--red);color:#fff}
+#toast.a{background:var(--amber);color:var(--black)}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(2,4,6,.85);z-index:500;display:none;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--dark);border:1px solid var(--border2);padding:24px;width:420px;max-width:90vw;position:relative}
+.modal-title{font-family:var(--display);font-size:15px;font-weight:700;color:var(--bright);margin-bottom:16px}
+.modal-close{position:absolute;top:14px;right:14px;background:none;border:none;color:var(--muted2);cursor:pointer;font-size:16px;line-height:1}
+.modal-close:hover{color:var(--bright)}
+.mfield{margin-bottom:12px}
+.mfield label{display:block;font-size:9px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted2);margin-bottom:5px}
+.mfield input,.mfield select,.mfield textarea{width:100%;background:rgba(0,0,0,.4);border:1px solid var(--border);padding:8px 10px;font-family:var(--mono);font-size:11px;color:var(--bright);outline:none;transition:border-color .2s}
+.mfield input:focus,.mfield select:focus,.mfield textarea:focus{border-color:var(--g3)}
+.mfield select option{background:var(--dark)}
+.mfield textarea{resize:vertical;min-height:60px}
+.modal-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.mbtn{padding:7px 18px;font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.07em;cursor:pointer;border:none;clip-path:polygon(5px 0%,100% 0%,calc(100% - 5px) 100%,0% 100%)}
+.mbtn.primary{background:var(--green);color:var(--black)}
+.mbtn.secondary{background:transparent;color:var(--muted2);border:1px solid var(--border);clip-path:none}
+.mbtn:hover{opacity:.9}
+</style>
+</head>
+<body>
+
+<!-- NOTIFICATION PANEL -->
+<div class="notif-panel" id="notifPanel">
+  <div class="notif-hdr">
+    <div><div class="notif-hdr-title">Notifications</div><div class="notif-hdr-sub" id="notif-count-txt">4 unread</div></div>
+    <button class="notif-close" onclick="toggleNotif()">✕</button>
+  </div>
+  <div class="notif-tabs">
+    <div class="ntab active" onclick="switchNotifTab('all',this)">All</div>
+    <div class="ntab" onclick="switchNotifTab('alerts',this)">Alerts</div>
+    <div class="ntab" onclick="switchNotifTab('reports',this)">Reports</div>
+    <div class="ntab" onclick="switchNotifTab('system',this)">System</div>
+  </div>
+  <div class="notif-list" id="notif-list"></div>
+  <button class="mark-read-btn" onclick="markAllRead()">Mark all as read</button>
+</div>
+
+<!-- MODAL: NEW GOAL -->
+<div class="modal-overlay" id="modal-goal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-goal')">✕</button>
+    <div class="modal-title">Create New Goal</div>
+    <div class="mfield"><label>Goal Title</label><input type="text" id="goal-title" placeholder="e.g. Monitor BTC above $70k"/></div>
+    <div class="mfield"><label>Description</label><textarea id="goal-desc" placeholder="Describe what you want the agents to do..."></textarea></div>
+    <div class="mfield"><label>Primary Agent</label>
+      <select id="goal-agent">
+        <option>goal_agent (auto-plan)</option>
+        <option>monitor_agent</option>
+        <option>research_agent</option>
+        <option>summary_agent</option>
+      </select>
+    </div>
+    <div class="mfield"><label>Schedule</label>
+      <select id="goal-schedule">
+        <option>Continuous / On-demand</option>
+        <option>Every 5 minutes</option>
+        <option>Every hour</option>
+        <option>Daily at 8am</option>
+        <option>Weekly (Monday)</option>
+      </select>
+    </div>
+    <div class="modal-btns">
+      <button class="mbtn secondary" onclick="closeModal('modal-goal')">Cancel</button>
+      <button class="mbtn primary" onclick="submitGoal()">Create Goal →</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: NEW ALERT -->
+<div class="modal-overlay" id="modal-alert">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-alert')">✕</button>
+    <div class="modal-title">Create New Alert</div>
+    <div class="mfield"><label>Alert Name</label><input type="text" id="alert-name" placeholder="e.g. BTC Breakout Alert"/></div>
+    <div class="mfield"><label>Asset</label>
+      <select id="alert-asset">
+        <option>BTC/USD</option><option>ETH/USD</option><option>SOL/USD</option><option>NVDA</option><option>SPY</option><option>AAPL</option><option>TSLA</option>
+      </select>
+    </div>
+    <div class="mfield"><label>Condition</label>
+      <select id="alert-condition">
+        <option>Price above (gt)</option><option>Price below (lt)</option><option>24h change above %</option><option>24h change below %</option><option>Volume spike 2x</option>
+      </select>
+    </div>
+    <div class="mfield"><label>Threshold Value</label><input type="number" id="alert-value" placeholder="e.g. 70000"/></div>
+    <div class="mfield"><label>Notify via</label>
+      <select id="alert-notify">
+        <option>Email + In-app</option><option>In-app only</option><option>Email only</option>
+      </select>
+    </div>
+    <div class="modal-btns">
+      <button class="mbtn secondary" onclick="closeModal('modal-alert')">Cancel</button>
+      <button class="mbtn primary" onclick="submitAlert()">Activate Alert →</button>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sb">
+    <div class="sb-logo">
+      <span class="logo-dot"></span>
+      <div class="logo-txt">MARKET<span>MATRIX</span></div>
+    </div>
+    <nav class="sb-nav">
+      <div class="ni active" onclick="nav('dashboard')"><span class="ni-ic">◈</span>Dashboard</div>
+      <div class="ni" onclick="nav('portfolio')"><span class="ni-ic">◐</span>Portfolio</div>
+      <div class="ni" onclick="nav('agents')"><span class="ni-ic">⚙</span>Agents<span class="ni-badge">8</span></div>
+      <div class="ni" onclick="nav('goals')"><span class="ni-ic">◎</span>Goals<span class="ni-badge amber">3</span></div>
+      <div class="ni" onclick="nav('alerts')"><span class="ni-ic">◉</span>Alerts<span class="ni-badge red new" id="alert-badge">2</span></div>
+      <div class="ni" onclick="nav('chat')"><span class="ni-ic">▶</span>Chat Agent</div>
+      <div class="ni" onclick="nav('reports')"><span class="ni-ic">≋</span>Reports<span class="ni-badge">3</span></div>
+      <div class="sep"></div>
+      <div class="ni" onclick="nav('docs')"><span class="ni-ic">≡</span>Docs</div>
+      <div class="ni" onclick="nav('settings')"><span class="ni-ic">⊙</span>Settings</div>
+    </nav>
+    <div class="sb-status">
+      <div class="sr"><span class="sd g"></span>monitor_agent<span class="sv">● LIVE</span></div>
+      <div class="sr"><span class="sd a"></span>summary_agent<span class="sv">SCHED</span></div>
+      <div class="sr"><span class="sd o"></span>research_agent<span class="sv">IDLE</span></div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="tb-title" id="tb-title">Dashboard</div>
+      <div class="tb-right">
+        <div class="tb-prices">
+          <div class="tp-item"><span class="tp-sym">BTC</span><span class="tp-val up" id="p-btc">67,420</span><span class="tp-chg up" id="c-btc">+2.34%</span></div>
+          <div class="tp-item"><span class="tp-sym">ETH</span><span class="tp-val dn" id="p-eth">3,512</span><span class="tp-chg dn" id="c-eth">-0.87%</span></div>
+          <div class="tp-item"><span class="tp-sym">NVDA</span><span class="tp-val up" id="p-nvda">134.67</span><span class="tp-chg up" id="c-nvda">+4.12%</span></div>
+          <div class="tp-item"><span class="tp-sym">SPY</span><span class="tp-val up" id="p-spy">542.31</span><span class="tp-chg up" id="c-spy">+0.63%</span></div>
+        </div>
+        <div class="tb-notif" onclick="toggleNotif()" title="Notifications">
+          🔔<span class="notif-dot" id="notif-dot"></span>
+        </div>
+        <div class="tb-avatar" title="User Profile">T</div>
+        <button class="tb-btn" onclick="nav('chat')">+ Chat</button>
+      </div>
+    </div>
+
+    <!-- TICKER -->
+    <div class="ticker-strip"><div class="ticker-track" id="ticker"></div></div>
+
+    <div class="content">
+
+      <!-- ══ DASHBOARD ══ -->
+      <div class="page active" id="page-dashboard">
+        <div class="ph">
+          <div class="ph-left"><div class="plb">Overview</div><div class="pt">Command Center</div><div class="ps">Live view of all agents, markets, and alerts — Feb 25, 2026</div></div>
+        </div>
+        <div class="g4" style="margin-bottom:12px">
+          <div class="card"><div class="card-top g"></div><div class="cl">Agent Runs Today<span class="up" style="font-size:9px">↑18%</span></div><div class="cv" id="runs-count">247</div><div class="cs" style="color:var(--green)">+38 from yesterday</div><canvas class="mini-chart" id="mc-runs" height="36"></canvas></div>
+          <div class="card"><div class="card-top a"></div><div class="cl">Active Goals</div><div class="cv">3</div><div class="cs" style="color:var(--amber)">1 paused · 2 completed</div><canvas class="mini-chart" id="mc-goals" height="36"></canvas></div>
+          <div class="card"><div class="card-top r"></div><div class="cl">Alerts Triggered<span class="up dn" style="font-size:9px">2 new</span></div><div class="cv" style="color:var(--red)" id="alert-count">2</div><div class="cs" style="color:var(--red)">BTC + NVDA threshold hit</div><canvas class="mini-chart" id="mc-alerts" height="36"></canvas></div>
+          <div class="card"><div class="card-top b"></div><div class="cl">Tokens Used</div><div class="cv">84k</div><div class="cs" style="color:var(--blue)">claude-opus-4-6 · $0.42</div><canvas class="mini-chart" id="mc-tokens" height="36"></canvas></div>
+        </div>
+        <div class="g2" style="margin-bottom:12px">
+          <div class="term" style="height:280px">
+            <div class="term-h"><div class="term-dots"><span></span><span></span><span></span></div><div class="term-title">monitor_agent · watchlist</div><div class="term-live g"><span style="width:5px;height:5px;background:var(--green);border-radius:50%;display:inline-block;animation:pulse 1.5s ease-in-out infinite"></span>LIVE</div></div>
+            <div class="term-body" style="max-height:240px">
+              <table class="ptable">
+                <thead><tr><th>Symbol</th><th>Name</th><th>Price</th><th>24h</th><th>7d</th><th>Trend</th></tr></thead>
+                <tbody id="price-tbody">
+                  <tr><td><div class="p-sym">BTC</div></td><td class="p-nm">Bitcoin</td><td class="p-pr" id="t-btc">67,420.50</td><td class="p-ch up">+2.34%</td><td class="p-ch up">+8.1%</td><td><canvas id="sp-btc" width="60" height="20"></canvas></td></tr>
+                  <tr><td><div class="p-sym">ETH</div></td><td class="p-nm">Ethereum</td><td class="p-pr" id="t-eth">3,512.88</td><td class="p-ch dn">-0.87%</td><td class="p-ch up">+3.2%</td><td><canvas id="sp-eth" width="60" height="20"></canvas></td></tr>
+                  <tr><td><div class="p-sym">NVDA</div></td><td class="p-nm">Nvidia</td><td class="p-pr" id="t-nvda">134.67</td><td class="p-ch up">+4.12%</td><td class="p-ch up">+12.4%</td><td><canvas id="sp-nvda" width="60" height="20"></canvas></td></tr>
+                  <tr><td><div class="p-sym">SPY</div></td><td class="p-nm">S&amp;P 500 ETF</td><td class="p-pr" id="t-spy">542.31</td><td class="p-ch up">+0.63%</td><td class="p-ch up">+1.8%</td><td><canvas id="sp-spy" width="60" height="20"></canvas></td></tr>
+                  <tr><td><div class="p-sym">SOL</div></td><td class="p-nm">Solana</td><td class="p-pr" id="t-sol">182.40</td><td class="p-ch up">+5.61%</td><td class="p-ch up">+18.3%</td><td><canvas id="sp-sol" width="60" height="20"></canvas></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="term" style="height:280px">
+            <div class="term-h"><div class="term-dots"><span></span><span></span><span></span></div><div class="term-title">agent_log · stdout</div><div class="term-live a">RUNNING</div></div>
+            <div class="term-body" id="agent-log" style="max-height:240px"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-top g"></div>
+          <div class="cl" style="margin-bottom:10px">Recent Agent Runs</div>
+          <table class="ptable">
+            <thead><tr><th>Agent</th><th style="text-align:left">Triggered By</th><th style="text-align:left">Status</th><th>Tokens</th><th>Duration</th><th>Time</th></tr></thead>
+            <tbody id="runs-tbody">
+              <tr><td style="color:var(--green);font-weight:700">monitor_agent</td><td class="p-nm">BTC Alert #001</td><td><span style="color:var(--green);font-size:9px">● DONE</span></td><td class="p-nm" style="text-align:right">—</td><td class="p-nm" style="text-align:right">142ms</td><td class="p-pr" style="font-size:9px">14:32:09</td></tr>
+              <tr><td style="color:var(--amber);font-weight:700">notify_agent</td><td class="p-nm">BTC Alert #001</td><td><span style="color:var(--green);font-size:9px">● DONE</span></td><td class="p-nm" style="text-align:right">—</td><td class="p-nm" style="text-align:right">381ms</td><td class="p-pr" style="font-size:9px">14:32:10</td></tr>
+              <tr><td style="color:var(--blue);font-weight:700">research_agent</td><td class="p-nm">Goal: BTC Q1 Outlook</td><td><span style="color:var(--green);font-size:9px">● DONE</span></td><td class="p-nm" style="text-align:right">1,842</td><td class="p-nm" style="text-align:right">4.2s</td><td class="p-pr" style="font-size:9px">14:30:55</td></tr>
+              <tr><td style="color:var(--purple);font-weight:700">memory_agent</td><td class="p-nm">conv_8b2c extract</td><td><span style="color:var(--green);font-size:9px">● DONE</span></td><td class="p-nm" style="text-align:right">412</td><td class="p-nm" style="text-align:right">1.1s</td><td class="p-pr" style="font-size:9px">14:28:33</td></tr>
+              <tr><td style="color:var(--red);font-weight:700">monitor_agent</td><td class="p-nm">NVDA Spike Alert</td><td><span style="color:var(--red);font-size:9px">⚡ TRIGGERED</span></td><td class="p-nm" style="text-align:right">—</td><td class="p-nm" style="text-align:right">98ms</td><td class="p-pr" style="font-size:9px">14:15:04</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══ PORTFOLIO ══ -->
+      <div class="page" id="page-portfolio">
+        <div class="ph"><div class="ph-left"><div class="plb">Portfolio Tracker</div><div class="pt">My Holdings</div><div class="ps">Simulated portfolio · updated in real-time by Monitor Agent</div></div></div>
+        <div class="g4" style="margin-bottom:12px">
+          <div class="card"><div class="card-top g"></div><div class="cl">Total Value</div><div class="cv" id="port-total">$124,840</div><div class="cs up">↑ +$3,241 today (+2.67%)</div></div>
+          <div class="card"><div class="card-top g"></div><div class="cl">Day P&amp;L</div><div class="cv up" id="port-pnl">+$3,241</div><div class="cs" style="color:var(--green)">Best: NVDA +$892</div></div>
+          <div class="card"><div class="card-top a"></div><div class="cl">Unrealized Gain</div><div class="cv up">+$18,420</div><div class="cs up">+17.3% all time</div></div>
+          <div class="card"><div class="card-top b"></div><div class="cl">Portfolio Beta</div><div class="cv">1.24</div><div class="cs">High correlation to BTC</div></div>
+        </div>
+        <div class="g-2-1" style="margin-bottom:12px">
+          <div class="card"><div class="card-top g"></div>
+            <div class="cl">Allocation</div>
+            <div class="portfolio-bar" id="port-bar"></div>
+            <div class="portfolio-legend" id="port-legend"></div>
+            <div style="margin-top:14px">
+              <table class="ptable">
+                <thead><tr><th>Asset</th><th>Qty</th><th>Avg Cost</th><th>Price</th><th>Value</th><th>P&amp;L</th><th>%</th></tr></thead>
+                <tbody id="port-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card"><div class="card-top b"></div>
+            <div class="cl">BTC Price Chart (7d)</div>
+            <div class="chart-wrap"><canvas id="btc-chart"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ AGENTS ══ -->
+      <div class="page" id="page-agents">
+        <div class="ph"><div class="ph-left"><div class="plb">Autonomous Agents</div><div class="pt">Eight agents. One mission.</div><div class="ps">Each agent is an Inngest function powered by Claude claude-opus-4-6. They trigger on events, chain steps, and coordinate via typed events.</div></div></div>
+        <div class="ag-grid">
+          <div class="agc cg"><span class="agc-icon">🔍</span><div class="agc-name">Research Agent</div><div class="agc-trig">Manual / Scheduled</div><div class="agc-desc">Searches the web, reads URLs, returns a structured markdown report with cited sources.</div><div class="agc-badge idle">IDLE</div><div class="agc-stats"><div class="agc-stat">Runs <span>18</span></div><div class="agc-stat">Tokens <span>32k</span></div></div></div>
+          <div class="agc ca"><span class="agc-icon">📊</span><div class="agc-name">Analysis Agent</div><div class="agc-trig">Post data collection</div><div class="agc-desc">Queries DB, compares datasets, generates insights with confidence scores.</div><div class="agc-badge idle">IDLE</div><div class="agc-stats"><div class="agc-stat">Runs <span>7</span></div><div class="agc-stat">Tokens <span>14k</span></div></div></div>
+          <div class="agc cg"><span class="agc-icon">🚨</span><div class="agc-name">Monitor Agent</div><div class="agc-trig">Cron every 5 min</div><div class="agc-desc">Watches price thresholds, volume spikes, metric deviations — 24/7 without LLM calls.</div><div class="agc-badge live">● LIVE</div><div class="agc-stats"><div class="agc-stat">Runs <span>186</span></div><div class="agc-stat">Avg <span>98ms</span></div></div></div>
+          <div class="agc ca"><span class="agc-icon">✉️</span><div class="agc-name">Notify Agent</div><div class="agc-trig">Event: alert triggered</div><div class="agc-desc">Formats and delivers HTML email notifications. Throttled to 10/hr per user.</div><div class="agc-badge idle">IDLE</div><div class="agc-stats"><div class="agc-stat">Sent <span>12</span></div><div class="agc-stat">Avg <span>380ms</span></div></div></div>
+          <div class="agc cb"><span class="agc-icon">💬</span><div class="agc-name">Chat Agent</div><div class="agc-trig">User message in UI</div><div class="agc-desc">Answers with full context: watchlist, goals, memory, reports. Not generic AI.</div><div class="agc-badge idle">IDLE</div><div class="agc-stats"><div class="agc-stat">Msgs <span>47</span></div><div class="agc-stat">Tokens <span>28k</span></div></div></div>
+          <div class="agc ca"><span class="agc-icon">📝</span><div class="agc-name">Summary Agent</div><div class="agc-trig">Cron: daily / weekly</div><div class="agc-desc">Aggregates all agent activity and sends a personalized executive briefing.</div><div class="agc-badge sched">SCHED</div><div class="agc-stats"><div class="agc-stat">Reports <span>4</span></div><div class="agc-stat">Next <span>Mon 8am</span></div></div></div>
+          <div class="agc cp"><span class="agc-icon">🧠</span><div class="agc-name">Memory Agent</div><div class="agc-trig">After each interaction</div><div class="agc-desc">Extracts persistent facts from conversations. Debounced 30s. Injects into all agents.</div><div class="agc-badge idle">IDLE</div><div class="agc-stats"><div class="agc-stat">Facts <span>23</span></div><div class="agc-stat">Runs <span>31</span></div></div></div>
+          <div class="agc cr"><span class="agc-icon">🎯</span><div class="agc-name">Goal Agent</div><div class="agc-trig">New goal created</div><div class="agc-desc">Breaks down user goals into executable sub-tasks and assigns specialized agents.</div><div class="agc-badge idle">IDLE</div><div class="agc-stats"><div class="agc-stat">Goals <span>5</span></div><div class="agc-stat">Steps <span>18</span></div></div></div>
+        </div>
+        <div class="card"><div class="card-top g"></div>
+          <div class="cl" style="margin-bottom:12px">Event-Driven Communication Flow</div>
+          <div style="display:flex;align-items:center;overflow-x:auto;padding:6px 0;gap:0">
+            <div style="flex-shrink:0;background:var(--panel2);border:1px solid var(--border);padding:11px 13px;text-align:center;min-width:90px"><div style="font-size:16px;margin-bottom:4px">👤</div><div style="font-family:var(--display);font-size:10px;font-weight:700;color:var(--bright)">User</div><div style="font-size:8px;color:var(--muted2)">Sets a goal</div></div>
+            <div style="padding:0 4px;color:var(--g3);font-size:12px;flex-shrink:0">──▶</div>
+            <div style="flex-shrink:0;background:rgba(0,255,135,.05);border:1px solid var(--g3);padding:11px 13px;text-align:center;min-width:90px"><div style="font-size:16px;margin-bottom:4px">🎯</div><div style="font-family:var(--display);font-size:10px;font-weight:700;color:var(--bright)">Goal Agent</div><div style="font-size:8px;color:var(--muted2)">Plans steps</div></div>
+            <div style="padding:0 4px;color:var(--g3);font-size:12px;flex-shrink:0">──▶</div>
+            <div style="flex-shrink:0;background:var(--panel2);border:1px solid var(--border);padding:11px 13px;text-align:center;min-width:90px"><div style="font-size:16px;margin-bottom:4px">🔍</div><div style="font-family:var(--display);font-size:10px;font-weight:700;color:var(--bright)">Research</div><div style="font-size:8px;color:var(--muted2)">Gathers data</div></div>
+            <div style="padding:0 4px;color:var(--g3);font-size:12px;flex-shrink:0">──▶</div>
+            <div style="flex-shrink:0;background:var(--panel2);border:1px solid var(--border);padding:11px 13px;text-align:center;min-width:90px"><div style="font-size:16px;margin-bottom:4px">📊</div><div style="font-family:var(--display);font-size:10px;font-weight:700;color:var(--bright)">Analysis</div><div style="font-size:8px;color:var(--muted2)">Finds insights</div></div>
+            <div style="padding:0 4px;color:var(--g3);font-size:12px;flex-shrink:0">──▶</div>
+            <div style="flex-shrink:0;background:var(--panel2);border:1px solid var(--border);padding:11px 13px;text-align:center;min-width:90px"><div style="font-size:16px;margin-bottom:4px">🧠</div><div style="font-family:var(--display);font-size:10px;font-weight:700;color:var(--bright)">Memory</div><div style="font-size:8px;color:var(--muted2)">Learns facts</div></div>
+            <div style="padding:0 4px;color:var(--g3);font-size:12px;flex-shrink:0">──▶</div>
+            <div style="flex-shrink:0;background:rgba(0,255,135,.05);border:1px solid var(--g3);padding:11px 13px;text-align:center;min-width:90px"><div style="font-size:16px;margin-bottom:4px">✉️</div><div style="font-family:var(--display);font-size:10px;font-weight:700;color:var(--bright)">Notify</div><div style="font-size:8px;color:var(--muted2)">Emails result</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ GOALS ══ -->
+      <div class="page" id="page-goals">
+        <div class="ph"><div class="ph-left"><div class="plb">Goal Tracking</div><div class="pt">Active Goals</div><div class="ps">Goals are broken into sub-steps by the Goal Agent and assigned to specialized agents.</div></div><button class="ph-btn" onclick="openModal('modal-goal')">+ New Goal</button></div>
+        <div class="gl" id="goal-list">
+          <div class="gi active"><div class="gdot on"></div><div style="flex:1"><div class="gt">Monitor BTC breakout above $70k</div><div class="gm">Created Feb 20 · monitor_agent · runs every 5 min · last run 2 min ago</div><div class="gtags"><span class="gtag">monitor_agent</span><span class="gtag">notify_agent</span></div></div><div class="gpw"><div class="gpc">Ongoing</div><div class="gpb"><div class="gpf" style="width:100%"></div></div></div></div>
+          <div class="gi active"><div class="gdot on"></div><div style="flex:1"><div class="gt">Research AI chip sector Q1 2026 outlook</div><div class="gm">Created Feb 22 · 3 agents · Research 65% complete</div><div class="gtags"><span class="gtag">goal_agent</span><span class="gtag">research_agent</span><span class="gtag">analysis_agent</span><span class="gtag">notify_agent</span></div></div><div class="gpw"><div class="gpc">65%</div><div class="gpb"><div class="gpf" style="width:65%"></div></div></div></div>
+          <div class="gi active"><div class="gdot on"></div><div style="flex:1"><div class="gt">Weekly portfolio summary every Monday 8am</div><div class="gm">Created Feb 18 · summary_agent · next run Mon Feb 27</div><div class="gtags"><span class="gtag">summary_agent</span><span class="gtag">notify_agent</span></div></div><div class="gpw"><div class="gpc" style="color:var(--amber)">Scheduled</div><div class="gpb"><div class="gpf" style="width:100%;background:var(--amber)"></div></div></div></div>
+          <div class="gi"><div class="gdot pa"></div><div style="flex:1"><div class="gt">Track ETH/BTC ratio daily</div><div class="gm">Created Feb 10 · Paused manually by user</div><div class="gtags"><span class="gtag">monitor_agent</span></div></div><div class="gpw"><div class="gpc" style="color:var(--amber)">Paused</div><div class="gpb"><div class="gpf" style="width:40%;background:var(--amber)"></div></div></div></div>
+          <div class="gi"><div class="gdot dn"></div><div style="flex:1"><div class="gt">Research Solana DeFi ecosystem Jan 2026</div><div class="gm">Completed Feb 12 · Report saved · 3,240 tokens used</div><div class="gtags"><span class="gtag">research_agent</span><span class="gtag">memory_agent</span></div></div><div class="gpw"><div class="gpc" style="color:var(--muted2)">Done ✓</div><div class="gpb"><div class="gpf" style="width:100%;background:var(--muted)"></div></div></div></div>
+        </div>
+      </div>
+
+      <!-- ══ ALERTS ══ -->
+      <div class="page" id="page-alerts">
+        <div class="ph"><div class="ph-left"><div class="plb">Monitor Agent</div><div class="pt">Alert Conditions</div><div class="ps">The Monitor Agent checks these every 5 minutes via Inngest cron. Triggered alerts fire the Notify Agent which sends an email.</div></div><button class="ph-btn" onclick="openModal('modal-alert')">+ New Alert</button></div>
+        <div class="al-list" id="alert-list">
+          <div class="ali trig"><div class="ali-icon">🚨</div><div style="flex:1"><div class="ali-name">BTC Breakout Alert</div><div class="ali-cond">BTC/USD price &gt; $65,000 · Triggered Feb 25 at 14:32:02 · Email sent ✓</div></div><span class="ali-pill p-tri">⚡ TRIGGERED</span></div>
+          <div class="ali trig"><div class="ali-icon">📈</div><div style="flex:1"><div class="ali-name">NVDA Daily Spike</div><div class="ali-cond">NVDA 24h change &gt; +4% · Triggered Feb 25 at 14:15:04 · Email sent ✓</div></div><span class="ali-pill p-tri">⚡ TRIGGERED</span></div>
+          <div class="ali"><div class="ali-icon">📉</div><div style="flex:1"><div class="ali-name">ETH Dip Alert</div><div class="ali-cond">ETH/USD price &lt; $3,000 · Checking every 5 min · Last checked 2 min ago</div></div><span class="ali-pill p-act">● ACTIVE</span></div>
+          <div class="ali"><div class="ali-icon">⚖️</div><div style="flex:1"><div class="ali-name">SPY Volume Surge</div><div class="ali-cond">SPY 1h volume &gt; 2× average · Checking every 5 min</div></div><span class="ali-pill p-act">● ACTIVE</span></div>
+          <div class="ali"><div class="ali-icon">🌙</div><div style="flex:1"><div class="ali-name">SOL Moonshot</div><div class="ali-cond">SOL/USD price &gt; $250 · Paused manually</div></div><span class="ali-pill p-pau">PAUSED</span></div>
+        </div>
+      </div>
+
+      <!-- ══ CHAT ══ -->
+      <div class="page" id="page-chat">
+        <div class="ph" style="margin-bottom:12px"><div class="ph-left"><div class="plb">Chat Agent</div><div class="pt">Ask anything.</div><div class="ps">Full context: watchlist, goals, alerts, 23 memory facts, and 3 research reports.</div></div></div>
+        <div class="chat-wrap">
+          <div class="chat-sb">
+            <div class="csb-h">Conversations<button class="ncb" onclick="newChat()">+</button></div>
+            <div class="c-list" id="chat-list">
+              <div class="cli ac" onclick="loadChat(0)"><div class="cli-t">BTC Q1 outlook analysis</div><div class="cli-d">Today 14:30</div></div>
+              <div class="cli" onclick="loadChat(1)"><div class="cli-t">Solana DeFi ecosystem</div><div class="cli-d">Feb 22</div></div>
+              <div class="cli" onclick="loadChat(2)"><div class="cli-t">Portfolio rebalancing</div><div class="cli-d">Feb 20</div></div>
+              <div class="cli" onclick="loadChat(3)"><div class="cli-t">AI chip sector deep dive</div><div class="cli-d">Feb 18</div></div>
+            </div>
+          </div>
+          <div class="chat-main">
+            <div class="chat-h">
+              <span class="ca-dot"></span>
+              <span class="ca-name">Chat Agent</span>
+              <span class="ca-model">claude-opus-4-6</span>
+              <div class="ca-right">
+                <span class="mem-pill">🧠 23 memories</span>
+                <span style="font-size:9px;color:var(--muted2)">3 goals · 5 alerts</span>
+              </div>
+            </div>
+            <div class="chat-tools">
+              <div class="ctool active-tool" onclick="toggleTool(this)">🔍 Research</div>
+              <div class="ctool" onclick="toggleTool(this)">📊 Analyze</div>
+              <div class="ctool" onclick="toggleTool(this)">🚨 Set Alert</div>
+              <div class="ctool" onclick="toggleTool(this)">📝 Summarize</div>
+            </div>
+            <div class="chat-msgs" id="chat-msgs"></div>
+            <div class="chat-input-area">
+              <textarea class="cinput" id="cinput" placeholder="Ask the agent... (Enter to send)" onkeydown="handleKey(event)"></textarea>
+              <button class="csend" onclick="sendMsg()">Send ↵</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ REPORTS ══ -->
+      <div class="page" id="page-reports">
+        <div class="ph"><div class="ph-left"><div class="plb">Research Agent Output</div><div class="pt">Reports</div><div class="ps">Saved outputs from Research Agent and Summary Agent runs.</div></div></div>
+        <div class="rep-list">
+          <div class="rep-item">
+            <div class="rep-header"><div class="rep-title">BTC Q1 2026 Price Outlook & Resistance Analysis</div><span class="rep-tag blue">Research</span></div>
+            <div class="rep-meta">Feb 25, 2026 · 14:30:55 · research_agent · 1,842 tokens · 4.2s</div>
+            <div class="rep-preview">Bitcoin is approaching the critical $70,000 resistance level that has historically acted as a major psychological barrier. Current on-chain metrics show accumulation patterns consistent with previous pre-breakout phases. Realized price for short-term holders is at $58,420, suggesting significant unrealized profit that could trigger selling pressure near resistance...</div>
+            <div class="rep-footer"><div class="rep-stat">Sources: <span>8</span></div><div class="rep-stat">Words: <span>~1,200</span></div><div class="rep-stat">Confidence: <span style="color:var(--green)">HIGH</span></div><div style="margin-left:auto"><button class="ph-btn ghost" style="margin-top:0;padding:4px 10px;font-size:9px">View Full Report</button></div></div>
+          </div>
+          <div class="rep-item">
+            <div class="rep-header"><div class="rep-title">Solana DeFi Ecosystem — January 2026 Deep Dive</div><span class="rep-tag blue">Research</span></div>
+            <div class="rep-meta">Feb 12, 2026 · 11:20:33 · research_agent · 3,240 tokens · 7.8s</div>
+            <div class="rep-preview">Solana's DeFi ecosystem has surged to $8.2B TVL in Q1 2026, up 34% QoQ. Jupiter Exchange dominates swap volume at 67% market share. Jito's liquid staking and restaking protocol has accumulated $2.1B in assets. Key risk: concentrated validator set and potential MEV centralization concerns...</div>
+            <div class="rep-footer"><div class="rep-stat">Sources: <span>12</span></div><div class="rep-stat">Words: <span>~2,100</span></div><div class="rep-stat">Confidence: <span style="color:var(--green)">HIGH</span></div><div style="margin-left:auto"><button class="ph-btn ghost" style="margin-top:0;padding:4px 10px;font-size:9px">View Full Report</button></div></div>
+          </div>
+          <div class="rep-item">
+            <div class="rep-header"><div class="rep-title">Weekly Portfolio Summary — Feb 18, 2026</div><span class="rep-tag green">Summary</span></div>
+            <div class="rep-meta">Feb 18, 2026 · 08:00:02 · summary_agent · 820 tokens · 2.1s</div>
+            <div class="rep-preview">This week your portfolio gained +6.2% ($7,280). BTC led gains at +8.1%, NVDA contributed the highest absolute gain at +$2,840. 3 alerts were triggered (2 BTC, 1 NVDA). Memory Agent extracted 4 new user preferences. Research Agent completed 2 reports. No alerts were paused or failed...</div>
+            <div class="rep-footer"><div class="rep-stat">Agents: <span>4</span></div><div class="rep-stat">Alerts: <span>3 fired</span></div><div class="rep-stat">Period: <span>Feb 11–18</span></div><div style="margin-left:auto"><button class="ph-btn ghost" style="margin-top:0;padding:4px 10px;font-size:9px">View Full Report</button></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ SETTINGS ══ -->
+      <div class="page" id="page-settings">
+        <div class="ph"><div class="ph-left"><div class="plb">Configuration</div><div class="pt">Settings</div><div class="ps">API keys, agent behavior, notification preferences, and profile.</div></div></div>
+        <div class="sets-wrap">
+          <div class="sets-nav">
+            <div class="sni asn" onclick="showSet('api',this)">API Keys</div>
+            <div class="sni" onclick="showSet('notifs',this)">Notifications</div>
+            <div class="sni" onclick="showSet('agents',this)">Agent Config</div>
+            <div class="sni" onclick="showSet('profile',this)">Profile</div>
+            <div class="sni" onclick="showSet('billing',this)">Usage &amp; Billing</div>
+          </div>
+          <div class="sets-panel">
+            <div class="ss active" id="ss-api">
+              <div class="stitle">API Keys</div>
+              <div class="srow"><div><div class="slb">Anthropic API Key</div><div class="sds">Used by all agents for Claude LLM calls</div></div><div style="display:flex;align-items:center;gap:8px"><input class="sinput" type="password" value="sk-ant-••••••••••••••••"/><div class="api-status api-ok">● Connected</div></div></div>
+              <div class="srow"><div><div class="slb">Inngest Event Key</div><div class="sds">Required for agent orchestration and cron jobs</div></div><div style="display:flex;align-items:center;gap:8px"><input class="sinput" type="password" value="evt-••••••••••••••••"/><div class="api-status api-ok">● Connected</div></div></div>
+              <div class="srow"><div><div class="slb">Resend API Key</div><div class="sds">Used by Notify Agent for email delivery</div></div><div style="display:flex;align-items:center;gap:8px"><input class="sinput" type="password" value="re_••••••••••••••••"/><div class="api-status api-ok">● Connected</div></div></div>
+              <div class="srow"><div><div class="slb">Database URL</div><div class="sds">PostgreSQL via Neon — agent state, memory, history</div></div><div style="display:flex;align-items:center;gap:8px"><input class="sinput" type="password" value="postgresql://neon-••••••••"/><div class="api-status api-ok">● Connected</div></div></div>
+              <button class="sbtn" onclick="showToast('API keys saved','g')">Save Keys</button>
+            </div>
+            <div class="ss" id="ss-notifs">
+              <div class="stitle">Notifications</div>
+              <div class="srow"><div><div class="slb">Email Notifications</div><div class="sds">Receive emails from the Notify Agent</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+              <div class="srow"><div><div class="slb">Alert Triggered Emails</div><div class="sds">Instant email when Monitor Agent fires an alert</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+              <div class="srow"><div><div class="slb">Weekly Summary Email</div><div class="sds">Summary Agent report every Monday at 8am</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+              <div class="srow"><div><div class="slb">Research Report Emails</div><div class="sds">Email when a Research Agent run completes</div></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+              <div class="srow"><div><div class="slb">In-App Notifications</div><div class="sds">Show notification bell for all agent events</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+              <div class="srow"><div><div class="slb">Notification Email</div><div class="sds">Address for all Notify Agent emails</div></div><input class="sinput" type="email" value="trader@domain.com"/></div>
+              <button class="sbtn" onclick="showToast('Notification preferences saved','g')">Save</button>
+            </div>
+            <div class="ss" id="ss-agents">
+              <div class="stitle">Agent Configuration</div>
+              <div class="srow"><div><div class="slb">Monitor Interval</div><div class="sds">How often Monitor Agent checks alerts</div></div><select class="sinput"><option>Every 5 minutes</option><option>Every minute</option><option>Every 15 minutes</option><option>Every hour</option></select></div>
+              <div class="srow"><div><div class="slb">Default LLM Model</div><div class="sds">Claude model for all agent runs</div></div><select class="sinput"><option>claude-opus-4-6</option><option>claude-sonnet-4-6</option><option>claude-haiku-4-5-20251001</option></select></div>
+              <div class="srow"><div><div class="slb">Max Tokens per Run</div><div class="sds">Per-agent run token limit</div></div><input class="sinput" type="number" value="4096"/></div>
+              <div class="srow"><div><div class="slb">Memory Agent</div><div class="sds">Extract facts after each chat conversation</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+              <div class="srow"><div><div class="slb">Research Tool: Web Search</div><div class="sds">Allow Research Agent to search the web</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+              <div class="srow"><div><div class="slb">Max Email / Hour</div><div class="sds">Notify Agent throttle limit</div></div><input class="sinput" type="number" value="10"/></div>
+              <button class="sbtn" onclick="showToast('Agent config saved','g')">Save Config</button>
+            </div>
+            <div class="ss" id="ss-profile">
+              <div class="stitle">Profile</div>
+              <div class="srow"><div><div class="slb">Display Name</div></div><input class="sinput" type="text" value="Trader_7f3a"/></div>
+              <div class="srow"><div><div class="slb">Email</div></div><input class="sinput" type="email" value="trader@domain.com"/></div>
+              <div class="srow"><div><div class="slb">Timezone</div></div><select class="sinput"><option>America/New_York (EST)</option><option>America/Los_Angeles (PST)</option><option>Europe/London (GMT)</option><option>Asia/Tokyo (JST)</option><option>America/Lima (PET)</option></select></div>
+              <div class="srow"><div><div class="slb">Risk Profile</div><div class="sds">Influences agent recommendations</div></div><select class="sinput"><option>Moderate</option><option>Conservative</option><option>Aggressive</option></select></div>
+              <button class="sbtn" onclick="showToast('Profile saved','g')">Save Profile</button>
+            </div>
+            <div class="ss" id="ss-billing">
+              <div class="stitle">Usage &amp; Billing</div>
+              <div class="srow"><div><div class="slb">Tokens This Month</div></div><div style="font-family:var(--display);font-size:18px;font-weight:700;color:var(--bright)">84,320</div></div>
+              <div class="srow"><div><div class="slb">Estimated Cost</div><div class="sds">Based on claude-opus-4-6 pricing</div></div><div style="font-family:var(--display);font-size:18px;font-weight:700;color:var(--amber)">$0.42</div></div>
+              <div class="srow"><div><div class="slb">Agent Runs This Month</div></div><div style="font-family:var(--display);font-size:18px;font-weight:700;color:var(--bright)">247</div></div>
+              <div class="srow"><div><div class="slb">Emails Sent</div></div><div style="font-family:var(--display);font-size:18px;font-weight:700;color:var(--bright)">12</div></div>
+              <div class="srow"><div><div class="slb">Memory Facts Stored</div></div><div style="font-family:var(--display);font-size:18px;font-weight:700;color:var(--purple)">23</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ DOCS ══ -->
+      <div class="page" id="page-docs">
+        <div class="ph"><div class="ph-left"><div class="plb">Documentation</div><div class="pt">How it works</div><div class="ps">Architecture, agent patterns, and implementation guide.</div></div></div>
+        <div class="docs-wrap">
+          <div class="docs-nav">
+            <div class="dn-sec">Getting Started</div>
+            <div class="dn-item adn" onclick="showDoc('overview',this)">Overview</div>
+            <div class="dn-item" onclick="showDoc('quickstart',this)">Quick Start</div>
+            <div class="dn-sec">Agents</div>
+            <div class="dn-item" onclick="showDoc('research',this)">Research Agent</div>
+            <div class="dn-item" onclick="showDoc('monitor',this)">Monitor Agent</div>
+            <div class="dn-item" onclick="showDoc('memory',this)">Memory Agent</div>
+            <div class="dn-sec">Architecture</div>
+            <div class="dn-item" onclick="showDoc('inngest',this)">Inngest & Events</div>
+            <div class="dn-item" onclick="showDoc('schema',this)">Database Schema</div>
+          </div>
+          <div class="docs-panel">
+            <div class="ds active" id="ds-overview"><div class="dh1">Market Matrix Overview</div><div class="dp">Market Matrix is a full-stack platform where AI agents are the core architecture. Every module is designed so an agent feeds it, processes it, or automates it.</div><div class="dnote"><strong>Core principle:</strong> "The user defines goals. The agents do the work."</div><div class="dh2">Tech Stack</div><table class="dtable"><thead><tr><th>Layer</th><th>Technology</th><th>Purpose</th></tr></thead><tbody><tr><td>Framework</td><td>Next.js 15</td><td>App Router, Server Actions, API Routes</td></tr><tr><td>AI / LLM</td><td>Anthropic Claude</td><td>Powers all 8 agents via tool use</td></tr><tr><td>Orchestration</td><td>Inngest</td><td>Background jobs, crons, event fan-out</td></tr><tr><td>Database</td><td>PostgreSQL + Drizzle</td><td>Agent state, memory, history</td></tr><tr><td>Auth</td><td>Better Auth</td><td>Sessions, OAuth, middleware</td></tr><tr><td>Email</td><td>Resend</td><td>Notify Agent email delivery</td></tr></tbody></table></div>
+            <div class="ds" id="ds-quickstart"><div class="dh1">Quick Start</div><div class="dcode">git clone https://github.com/yourusername/market-matrix.git
+cd market-matrix && npm install
+cp .env.example .env.local</div><div class="dcode">ANTHROPIC_API_KEY=sk-ant-...
+INNGEST_EVENT_KEY=...
+DATABASE_URL=postgresql://...
+RESEND_API_KEY=re_...
+BETTER_AUTH_SECRET=...</div><div class="dcode"># Terminal 1
+npm run dev
+
+# Terminal 2 — Inngest dev server
+npx inngest-cli@latest dev</div><div class="dnote"><strong>Note:</strong> App at <span class="dtag">localhost:3000</span> · Inngest dashboard at <span class="dtag">localhost:8288</span></div></div>
+            <div class="ds" id="ds-research"><div class="dh1">Research Agent</div><div class="dp">Triggered by <span class="dtag">agent/research.requested</span>. Searches the web, reads URLs, returns a structured markdown report.</div><div class="dcode">export const researchAgent = inngest.createFunction(
+  { id: 'research-agent', retries: 3 },
+  { event: 'agent/research.requested' },
+  async ({ event, step }) => {
+    const runId = await step.run('create-run', ...);
+    const result = await step.run('run-agent', async () => {
+      // Agentic loop: web_search + read_url tools
+    });
+    await step.run('save-report', ...);
+    await step.sendEvent('notify', { name: 'agent/notify', data: {...} });
+  }
+);</div></div>
+            <div class="ds" id="ds-monitor"><div class="dh1">Monitor Agent</div><div class="dp">Runs every 5 minutes via Inngest cron. Evaluates alert conditions without LLM — pure logic, extremely fast.</div><div class="dcode">inngest.createFunction(
+  { id: 'monitor-agent' },
+  [{ event: 'agent/monitor.check' }, { cron: '*/5 * * * *' }],
+  async ({ step }) => {
+    const alerts = await step.run('fetch-alerts', ...);
+    for (const alert of alerts) {
+      const hit = await step.run(`check-${alert.id}`,
+        () => evaluateCondition(alert)
+      );
+      if (hit) await step.sendEvent('notify', {...});
+    }
+  }
+);</div></div>
+            <div class="ds" id="ds-memory"><div class="dh1">Memory Agent</div><div class="dp">Extracts persistent user facts after each conversation. Debounced 30s. Injected into all other agents' system prompts.</div><div class="dcode">// In any agent:
+const memories = await getUserMemoryContext(userId);
+// → "User prefers bullet summaries.
+//    Focused on crypto + AI stocks.
+//    Risk profile: moderate."</div></div>
+            <div class="ds" id="ds-inngest"><div class="dh1">Inngest & Events</div><table class="dtable"><thead><tr><th>Event</th><th>Fired by</th><th>Consumed by</th></tr></thead><tbody><tr><td>agent/research.requested</td><td>UI / Goal Agent</td><td>Research Agent</td></tr><tr><td>agent/monitor.check</td><td>Cron</td><td>Monitor Agent</td></tr><tr><td>agent/notify</td><td>Monitor, Research</td><td>Notify Agent</td></tr><tr><td>agent/memory.extract</td><td>Chat Agent</td><td>Memory Agent</td></tr><tr><td>agent/goal.created</td><td>UI</td><td>Goal Agent</td></tr></tbody></table></div>
+            <div class="ds" id="ds-schema"><div class="dh1">Database Schema</div><div class="dcode">goals:      { id, userId, title, status, config }
+agentRuns:  { id, agentId, goalId, status,
+              input, output, tokensUsed, durationMs }
+agentMemory:{ id, userId, fact, confidence }
+alerts:     { id, userId, name, condition,
+              status, triggered, triggeredAt }
+messages:   { id, conversationId, role, content }</div></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<div id="toast"></div>
+
+<script>
+// ══════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════
+const PAGE_TITLES = {dashboard:'Dashboard',portfolio:'Portfolio',agents:'Agents',goals:'Goals',alerts:'Alerts',chat:'Chat Agent',reports:'Reports',settings:'Settings',docs:'Documentation'};
+function nav(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.ni').forEach(n => n.classList.remove('active'));
+  document.querySelectorAll('.ni').forEach(n => {
+    const txt = n.textContent.toLowerCase();
+    if(txt.includes(id.toLowerCase()) || (id==='dashboard' && txt.includes('dashboard'))) n.classList.add('active');
+  });
+  document.getElementById('tb-title').textContent = PAGE_TITLES[id]||id;
+  if(id==='chat' && !chatReady){ loadChat(0); chatReady=true; }
+  if(id==='portfolio') initPortfolio();
+  if(id==='dashboard') drawMiniCharts();
+  if(notifPanelOpen) toggleNotif();
+}
+
+// ══════════════════════════════════════
+// NOTIFICATIONS
+// ══════════════════════════════════════
+let notifPanelOpen = false;
+let unreadCount = 4;
+
+const notifData = [
+  { type:'alert', icon:'🚨', tag:'Alert', title:'BTC Breakout Alert Triggered', body:'BTC/USD crossed $65,000 at 14:32:02. Monitor Agent fired the Notify Agent. Email sent to trader@domain.com.', time:'2 min ago', unread:true, color:'red' },
+  { type:'alert', icon:'📈', tag:'Alert', title:'NVDA Spike Detected', body:'NVDA 24h change reached +4.12%, crossing your +4% threshold. Alert triggered at 14:15:04.', time:'19 min ago', unread:true, color:'red' },
+  { type:'report', icon:'📋', tag:'Report', title:'Research Report Complete', body:'BTC Q1 2026 Outlook report saved. 1,842 tokens used. 8 sources cited. Available in Reports section.', time:'32 min ago', unread:true, color:'blue' },
+  { type:'system', icon:'🧠', tag:'Memory', title:'Memory Agent Extracted 2 Facts', body:'From conversation conv_8b2c: "User prefers concise bullet summaries" and "User is tracking AI chip sector Q1 2026."', time:'1 hr ago', unread:true, color:'purple' },
+  { type:'report', icon:'📝', tag:'Summary', title:'Weekly Summary Ready', body:'Your portfolio gained +6.2% this week. Full report available in Reports.', time:'Feb 18, 8am', unread:false, color:'green' },
+  { type:'system', icon:'⚙️', tag:'System', title:'Monitor Agent Running', body:'Inngest cron started. Checking 5 active alerts every 5 minutes. Last run: 14:32:09.', time:'Feb 25, 9am', unread:false, color:'green' },
+];
+
+function renderNotifs(filter='all') {
+  const list = document.getElementById('notif-list');
+  const filtered = filter === 'all' ? notifData :
+    filter === 'alerts' ? notifData.filter(n => n.type==='alert') :
+    filter === 'reports' ? notifData.filter(n => n.type==='report') :
+    notifData.filter(n => n.type==='system');
+  if(!filtered.length) { list.innerHTML='<div class="notif-empty">No notifications in this category.</div>'; return; }
+  list.innerHTML = filtered.map(n => `
+    <div class="notif-item ${n.unread ? 'unread-'+n.color : ''}" onclick="markOneRead(this)">
+      <div class="ni-type"><span class="ni-icon">${n.icon}</span><span class="ni-tag ${n.type==='alert'?'alert':n.type==='report'?'report':n.type==='system'&&n.color==='purple'?'memory':'summary'}">${n.tag}</span></div>
+      <div class="ni-title">${n.title}</div>
+      <div class="ni-body">${n.body}</div>
+      <div class="ni-time">${n.time}</div>
+      ${n.unread ? '<div class="ni-unread-dot"></div>' : ''}
+    </div>`).join('');
+}
+
+function toggleNotif() {
+  notifPanelOpen = !notifPanelOpen;
+  document.getElementById('notifPanel').classList.toggle('open', notifPanelOpen);
+  if(notifPanelOpen) renderNotifs();
+}
+
+function switchNotifTab(filter, el) {
+  document.querySelectorAll('.ntab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderNotifs(filter);
+}
+
+function markOneRead(el) {
+  el.classList.remove('unread','unread-red','unread-amber','unread-blue','unread-purple');
+  const dot = el.querySelector('.ni-unread-dot'); if(dot) dot.remove();
+  updateUnreadBadge(-1);
+}
+
+function markAllRead() {
+  document.querySelectorAll('.notif-item').forEach(el => {
+    el.classList.remove('unread','unread-red','unread-amber','unread-blue','unread-purple');
+    const d=el.querySelector('.ni-unread-dot'); if(d) d.remove();
+  });
+  notifData.forEach(n => n.unread=false);
+  unreadCount = 0;
+  updateUnreadBadge(0, true);
+  showToast('All notifications marked as read','g');
+}
+
+function updateUnreadBadge(delta, reset=false) {
+  if(reset) unreadCount=0; else unreadCount=Math.max(0, unreadCount+delta);
+  const dot = document.getElementById('notif-dot');
+  dot.style.display = unreadCount > 0 ? 'block' : 'none';
+  document.getElementById('notif-count-txt').textContent = unreadCount > 0 ? `${unreadCount} unread` : 'All caught up';
+}
+
+// ══════════════════════════════════════
+// MODALS
+// ══════════════════════════════════════
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function submitGoal() {
+  const title = document.getElementById('goal-title').value.trim();
+  if(!title) return;
+  const list = document.getElementById('goal-list');
+  const div = document.createElement('div'); div.className='gi active';
+  div.innerHTML=`<div class="gdot on"></div><div style="flex:1"><div class="gt">${title}</div><div class="gm">Just created · Goal Agent planning sub-steps...</div><div class="gtags"><span class="gtag">goal_agent</span></div></div><div class="gpw"><div class="gpc">0%</div><div class="gpb"><div class="gpf" style="width:0%"></div></div></div>`;
+  list.prepend(div);
+  setTimeout(() => { div.querySelector('.gpf').style.width='15%'; div.querySelector('.gpc').textContent='15%'; div.querySelector('.gm').textContent='Goal Agent assigned sub-tasks · Running...'; }, 1000);
+  closeModal('modal-goal');
+  document.getElementById('goal-title').value='';
+  showToast('Goal created — Goal Agent is planning','g');
+  addNotif({type:'system',icon:'🎯',tag:'System',title:'New Goal Created',body:`"${title}" — Goal Agent is breaking this into sub-steps.`,time:'Just now',unread:true,color:'green'});
+}
+
+function submitAlert() {
+  const name = document.getElementById('alert-name').value.trim();
+  const asset = document.getElementById('alert-asset').value;
+  const cond = document.getElementById('alert-condition').value;
+  const val = document.getElementById('alert-value').value;
+  if(!name) return;
+  const list = document.getElementById('alert-list');
+  const div = document.createElement('div'); div.className='ali';
+  div.innerHTML=`<div class="ali-icon">🔔</div><div style="flex:1"><div class="ali-name">${name}</div><div class="ali-cond">${asset} · ${cond} ${val?'$'+val:''} · Monitor Agent checks every 5 min</div></div><span class="ali-pill p-act">● ACTIVE</span>`;
+  list.prepend(div);
+  closeModal('modal-alert');
+  document.getElementById('alert-name').value='';
+  document.getElementById('alert-value').value='';
+  showToast('Alert activated — Monitor Agent watching','g');
+  addNotif({type:'system',icon:'🔔',tag:'System',title:'New Alert Activated',body:`"${name}" is now being monitored every 5 minutes.`,time:'Just now',unread:true,color:'green'});
+}
+
+function addNotif(n) {
+  notifData.unshift(n); unreadCount++;
+  document.getElementById('notif-dot').style.display='block';
+  document.getElementById('notif-count-txt').textContent=`${unreadCount} unread`;
+  if(notifPanelOpen) renderNotifs();
+}
+
+// ══════════════════════════════════════
+// SETTINGS / DOCS TABS
+// ══════════════════════════════════════
+function showSet(id,el) {
+  document.querySelectorAll('.ss').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.sni').forEach(s=>s.classList.remove('asn'));
+  document.getElementById('ss-'+id).classList.add('active'); el.classList.add('asn');
+}
+function showDoc(id,el) {
+  document.querySelectorAll('.ds').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.dn-item').forEach(s=>s.classList.remove('adn'));
+  document.getElementById('ds-'+id).classList.add('active'); el.classList.add('adn');
+}
+
+// ══════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════
+function showToast(msg, type='g') {
+  const t = document.getElementById('toast');
+  t.textContent = (type==='g'?'✓ ':type==='r'?'✕ ':'⚡ ') + msg;
+  t.className = type; t.style.opacity='1'; t.style.transform='translateY(0)';
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transform='translateY(5px)'; }, 2400);
+}
+
+// ══════════════════════════════════════
+// TICKER
+// ══════════════════════════════════════
+const TICKERS = [
+  {n:'BTC/USD',p:'67,420',c:'+2.34%',u:true},{n:'ETH/USD',p:'3,512',c:'-0.87%',u:false},
+  {n:'NVDA',p:'134.67',c:'+4.12%',u:true},{n:'SPY',p:'542.31',c:'+0.63%',u:true},
+  {n:'AAPL',p:'189.20',c:'-1.44%',u:false},{n:'TSLA',p:'248.55',c:'+1.88%',u:true},
+  {n:'MSFT',p:'415.30',c:'-0.22%',u:false},{n:'SOL/USD',p:'182.40',c:'+5.61%',u:true},
+  {n:'GOLD',p:'2,651',c:'+0.41%',u:true},{n:'QQQ',p:'479.12',c:'+1.02%',u:true},
+  {n:'META',p:'582.44',c:'-0.55%',u:false},{n:'AMZN',p:'201.77',c:'+2.10%',u:true},
+];
+const tk = document.getElementById('ticker');
+[...TICKERS,...TICKERS].forEach(t => {
+  const el=document.createElement('div'); el.className='ti';
+  el.innerHTML=`<span class="ti-n">${t.n}</span><span class="ti-p">${t.p}</span><span class="ti-c ${t.u?'up':'dn'}">${t.c}</span>`;
+  tk.appendChild(el);
+});
+
+// ══════════════════════════════════════
+// LIVE PRICES
+// ══════════════════════════════════════
+const BASE = {btc:67420.50,eth:3512.88,nvda:134.67,spy:542.31,sol:182.40};
+const LIVE = {...BASE};
+const sparkHistory = {btc:[],eth:[],nvda:[],spy:[],sol:[]};
+// Pre-fill sparkline history
+for(let k in sparkHistory) {
+  let v = BASE[k];
+  for(let i=0;i<20;i++){v*=(1+(Math.random()-.5)*0.003);sparkHistory[k].push(v);}
+  sparkHistory[k].push(LIVE[k]);
+}
+
+function fmt(v,d=2){return v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})}
+
+function updatePrices() {
+  for(let k in LIVE) { LIVE[k]*=(1+(Math.random()-.5)*0.0006); sparkHistory[k].push(LIVE[k]); if(sparkHistory[k].length>25)sparkHistory[k].shift(); }
+  // Topbar
+  const tb={btc:'p-btc',eth:'p-eth',nvda:'p-nvda',spy:'p-spy'};
+  for(let k in tb){const el=document.getElementById(tb[k]);if(el)el.textContent=fmt(LIVE[k],0);}
+  // Table
+  const tbl={btc:'t-btc',eth:'t-eth',nvda:'t-nvda',spy:'t-spy',sol:'t-sol'};
+  for(let k in tbl){const el=document.getElementById(tbl[k]);if(el)el.textContent=fmt(LIVE[k]);}
+  // Sparklines
+  drawSparklines();
+  // Portfolio update
+  updatePortfolioValues();
+}
+
+// ══════════════════════════════════════
+// SPARKLINES
+// ══════════════════════════════════════
+function drawSparkline(canvasId, data, color='#00ff87') {
+  const c = document.getElementById(canvasId); if(!c) return;
+  const ctx = c.getContext('2d');
+  const w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  if(data.length<2) return;
+  const mn=Math.min(...data), mx=Math.max(...data), rng=mx-mn||1;
+  ctx.beginPath();
+  data.forEach((v,i)=>{ const x=i/(data.length-1)*w, y=h-(v-mn)/rng*h*0.8-h*0.1; i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
+  ctx.strokeStyle=color; ctx.lineWidth=1.5; ctx.stroke();
+}
+
+function drawSparklines() {
+  const colors={btc:'#00ff87',eth:'#ff3b55',nvda:'#00ff87',spy:'#00ff87',sol:'#00ff87'};
+  for(let k in sparkHistory) drawSparkline('sp-'+k,sparkHistory[k],colors[k]);
+}
+
+// ══════════════════════════════════════
+// MINI CHARTS (Dashboard cards)
+// ══════════════════════════════════════
+function drawMiniChart(id, data, color) {
+  const c=document.getElementById(id); if(!c)return;
+  const ctx=c.getContext('2d'); const w=c.offsetWidth||200,h=36;
+  c.width=w; ctx.clearRect(0,0,w,h);
+  const mn=Math.min(...data),mx=Math.max(...data),rng=mx-mn||1;
+  const grad=ctx.createLinearGradient(0,0,0,h);
+  grad.addColorStop(0,color+'33'); grad.addColorStop(1,'transparent');
+  ctx.beginPath(); ctx.moveTo(0,h);
+  data.forEach((v,i)=>{ const x=i/(data.length-1)*w,y=h-(v-mn)/rng*h*0.75-2; ctx.lineTo(x,y); });
+  ctx.lineTo(w,h); ctx.closePath();
+  ctx.fillStyle=grad; ctx.fill();
+  ctx.beginPath();
+  data.forEach((v,i)=>{ const x=i/(data.length-1)*w,y=h-(v-mn)/rng*h*0.75-2; i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
+  ctx.strokeStyle=color; ctx.lineWidth=1.5; ctx.stroke();
+}
+
+function randSeries(len,base,vol=0.1) {
+  const a=[base]; for(let i=1;i<len;i++){a.push(a[i-1]*(1+(Math.random()-.45)*vol));} return a;
+}
+
+function drawMiniCharts() {
+  drawMiniChart('mc-runs',randSeries(20,200,0.08),'#00ff87');
+  drawMiniChart('mc-goals',randSeries(20,3,0.04),'#f5a623');
+  drawMiniChart('mc-alerts',randSeries(20,1,0.15),'#ff3b55');
+  drawMiniChart('mc-tokens',randSeries(20,60000,0.1),'#00aaff');
+}
+
+// ══════════════════════════════════════
+// BTC CHART (Portfolio page)
+// ══════════════════════════════════════
+function drawBTCChart() {
+  const c=document.getElementById('btc-chart'); if(!c)return;
+  const ctx=c.getContext('2d');
+  const w=c.offsetParent?.offsetWidth-32||400, h=180;
+  c.width=w; c.height=h; ctx.clearRect(0,0,w,h);
+  // Generate 7d hourly BTC data
+  const data=[];let v=62000;
+  for(let i=0;i<168;i++){v*=(1+(Math.random()-.48)*0.004);data.push(v);}
+  data.push(LIVE.btc);
+  const mn=Math.min(...data),mx=Math.max(...data),rng=mx-mn;
+  // Grid
+  ctx.strokeStyle='rgba(14,29,43,0.8)'; ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){const y=h*i/4; ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+  // Area fill
+  const grad=ctx.createLinearGradient(0,0,0,h);
+  grad.addColorStop(0,'rgba(0,255,135,0.15)'); grad.addColorStop(1,'rgba(0,255,135,0)');
+  ctx.beginPath(); ctx.moveTo(0,h);
+  data.forEach((v,i)=>{const x=i/(data.length-1)*w,y=h-(v-mn)/rng*(h-20)-10;ctx.lineTo(x,y);});
+  ctx.lineTo(w,h); ctx.closePath(); ctx.fillStyle=grad; ctx.fill();
+  // Line
+  ctx.beginPath();
+  data.forEach((v,i)=>{const x=i/(data.length-1)*w,y=h-(v-mn)/rng*(h-20)-10;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+  ctx.strokeStyle='#00ff87'; ctx.lineWidth=1.5; ctx.stroke();
+  // Labels
+  ctx.fillStyle='rgba(61,85,104,0.9)'; ctx.font='9px IBM Plex Mono'; ctx.textAlign='left';
+  ['7d ago','6d','5d','4d','3d','2d','1d','Now'].forEach((l,i)=>{ ctx.fillText(l, i/(7)*w, h-2); });
+}
+
+// ══════════════════════════════════════
+// PORTFOLIO
+// ══════════════════════════════════════
+const portfolio = [
+  {sym:'BTC',name:'Bitcoin',qty:0.85,cost:52000,color:'#f7931a'},
+  {sym:'ETH',name:'Ethereum',qty:8.2,cost:2800,color:'#627eea'},
+  {sym:'NVDA',name:'Nvidia',qty:180,cost:98.40,color:'#76b900'},
+  {sym:'SOL',name:'Solana',qty:62,cost:128,color:'#9945ff'},
+  {sym:'SPY',name:'S&P 500 ETF',qty:12,cost:480,color:'#00aaff'},
+];
+
+const portPrices = {BTC:()=>LIVE.btc, ETH:()=>LIVE.eth, NVDA:()=>LIVE.nvda, SOL:()=>LIVE.sol, SPY:()=>LIVE.spy};
+
+function initPortfolio() {
+  renderPortfolioTable();
+  drawBTCChart();
+}
+
+function renderPortfolioTable() {
+  const tbody = document.getElementById('port-tbody'); if(!tbody)return;
+  let total=0;
+  portfolio.forEach(h=>{ const price=portPrices[h.sym](); total+=h.qty*price; });
+  tbody.innerHTML = portfolio.map(h => {
+    const price=portPrices[h.sym]();
+    const val=h.qty*price, cost=h.qty*h.cost;
+    const pnl=val-cost, pnlPct=(pnl/cost*100);
+    return `<tr>
+      <td><div class="p-sym" style="color:${h.color}">${h.sym}</div></td>
+      <td class="p-nm" style="text-align:right">${h.qty}</td>
+      <td class="p-nm" style="text-align:right">$${fmt(h.cost)}</td>
+      <td class="p-pr">$${fmt(price)}</td>
+      <td class="p-pr">$${fmt(val,0)}</td>
+      <td class="p-ch ${pnl>=0?'up':'dn'}">${pnl>=0?'+':''}$${fmt(Math.abs(pnl),0)}</td>
+      <td class="p-ch ${pnlPct>=0?'up':'dn'}">${pnlPct>=0?'+':''}${fmt(pnlPct,1)}%</td>
+    </tr>`;
+  }).join('');
+  // Portfolio bar
+  const bar=document.getElementById('port-bar'); if(!bar)return;
+  bar.innerHTML = portfolio.map(h=>{
+    const price=portPrices[h.sym](),val=h.qty*price,pct=(val/total*100);
+    return `<div class="pb-seg" style="width:${pct}%;background:${h.color}" title="${h.sym}: ${fmt(pct,1)}%"></div>`;
+  }).join('');
+  // Legend
+  const leg=document.getElementById('port-legend'); if(!leg)return;
+  leg.innerHTML = portfolio.map(h=>{
+    const price=portPrices[h.sym](),val=h.qty*price,pct=(val/total*100);
+    return `<div class="pl-item"><div class="pl-dot" style="background:${h.color}"></div>${h.sym} ${fmt(pct,1)}%</div>`;
+  }).join('');
+  // Total
+  document.getElementById('port-total').textContent='$'+fmt(total,0);
+  const dayPnl=total-portfolio.reduce((s,h)=>s+h.qty*h.cost,0);
+  const dpEl=document.getElementById('port-pnl'); if(dpEl){dpEl.textContent=(dayPnl>=0?'+$':'$')+fmt(Math.abs(dayPnl),0); dpEl.className='cv '+(dayPnl>=0?'up':'dn');}
+}
+
+function updatePortfolioValues() {
+  if(document.getElementById('page-portfolio').classList.contains('active')) renderPortfolioTable();
+}
+
+// ══════════════════════════════════════
+// AGENT LOG
+// ══════════════════════════════════════
+const LOGS = [
+  {t:'14:32:01',a:'monitor_agent',m:'Fetching <span class="val">5 active alerts</span> for user_7f3a...'},
+  {t:'14:32:01',a:'monitor_agent',m:'<span class="ok">✓ BTC/USD</span> condition: <span class="val">67,420 &gt; 65,000</span> → TRIGGERED'},
+  {t:'14:32:02',a:'monitor_agent',m:'<span class="warn">⚡ FIRED</span> event <span class="val">agent/notify</span> {type:"alert"}'},
+  {t:'14:32:02',a:'notify_agent', m:'Received <span class="val">agent/notify</span> — composing email...'},
+  {t:'14:32:03',a:'notify_agent', m:'<span class="ok">✓ Email delivered</span> to trader@domain.com (Resend)'},
+  {t:'14:32:04',a:'memory_agent', m:'Debounce: extracting from <span class="val">conv_8b2c</span>...'},
+  {t:'14:32:05',a:'memory_agent', m:'<span class="ok">✓ Saved</span> 2 facts — confidence: 0.91, 0.87'},
+  {t:'14:32:06',a:'research_agent',m:'Starting: <span class="val">"BTC Q1 2026 outlook"</span>'},
+  {t:'14:32:07',a:'research_agent',m:'Tool: <span class="val">web_search</span>("bitcoin price resistance 70k 2026")'},
+  {t:'14:32:08',a:'research_agent',m:'Tool: <span class="val">read_url</span>(coindesk.com/btc-analysis-2026)'},
+  {t:'14:32:09',a:'research_agent',m:'<span class="ok">✓ Report saved</span> — <span class="val">1,842 tokens</span> · 4.2s'},
+  {t:'14:32:10',a:'notify_agent', m:'<span class="ok">✓ Report email</span> queued (user pref: off)'},
+];
+const logEl = document.getElementById('agent-log');
+let li=0;
+function appendLog() {
+  if(li>=LOGS.length){li=0;logEl.innerHTML='';}
+  const l=LOGS[li]; const d=document.createElement('div'); d.className='ll';
+  d.innerHTML=`<span class="lt">${l.t}</span><span class="la ${l.a.replace('_agent','')}">[${l.a}]</span><span class="lm">${l.m}</span>`;
+  logEl.appendChild(d);
+  logEl.querySelectorAll('.cur').forEach(c=>c.remove());
+  const cur=document.createElement('span');cur.className='cur';d.appendChild(cur);
+  logEl.scrollTop=logEl.scrollHeight; li++;
+}
+setTimeout(()=>{appendLog();setInterval(appendLog,980);},600);
+
+// Animate run counter
+let runCount=247;
+setInterval(()=>{ 
+  if(Math.random()<0.15){runCount++; const el=document.getElementById('runs-count'); if(el)el.textContent=runCount;}
+}, 5000);
+
+// ══════════════════════════════════════
+// CHAT
+// ══════════════════════════════════════
+let chatReady=false;
+const CONVOS=[
+  [{r:'a',m:'Hey! I\'m your Market Matrix Chat Agent. I have full context: your watchlist, 3 active goals, 5 alerts, and <strong style="color:var(--purple)">23 memory facts</strong> about you. What would you like to know?',t:'14:30:01'},
+   {r:'u',m:'What\'s the current BTC situation and should I be worried about the $70k resistance?',t:'14:30:45'},
+   {r:'a',m:'Based on your alert setup and my research, BTC is at <strong style="color:var(--green)">$67,420</strong> — 3.7% below your $70k resistance.<br><br><strong>Key signals:</strong><br>• Volume above average 3 consecutive days — bullish<br>• Your Monitor Agent triggered at $65k, confirming the upward trend<br>• NVDA +4.1% correlates positively with risk assets<br>• On-chain: short-term holder realized price at $58,420<br><br><strong>My read:</strong> Don\'t panic. The $70k level is psychological — watch for volume confirmation on the breakout. Your alert is already set.<br><br>Want me to trigger a full Research Agent run on the $70k resistance?',t:'14:30:48'}],
+  [{r:'a',m:'Welcome back. Last time we talked about portfolio rebalancing. What would you like to know about Solana DeFi?',t:'14:00:00'},
+   {r:'u',m:'Summarize the Solana DeFi ecosystem as of Feb 2026',t:'14:01:10'},
+   {r:'a',m:'Based on my research report (Feb 12, 3,240 tokens):<br><br>• <strong style="color:var(--green)">TVL:</strong> $8.2B across Solana DeFi (+34% QoQ)<br>• <strong>Top protocols:</strong> Jupiter (67% swap volume), Marinade, Raydium, Jito<br>• <strong>Jito restaking:</strong> $2.1B TVL — fastest growing segment<br>• SOL at $182 recovering strongly after Jan dip<br><br><strong>Key risk:</strong> Concentrated validator set — top 20 validators control 33% of stake.<br><br>Full report is saved in your Reports section (1,200 words, 12 sources). Want specific sections?',t:'14:01:15'}],
+  [{r:'a',m:'Hello. Ready to discuss portfolio strategy. Memory note: you prefer moderate risk with crypto-heavy allocation.',t:'13:00:00'},
+   {r:'u',m:'How should I rebalance if BTC hits $70k?',t:'13:05:00'},
+   {r:'a',m:'Given your <strong>moderate risk profile</strong> (memory fact) and current allocation:<br><br>• <strong>Take partial profits</strong> on BTC — trim 10-15% of position at $70k<br>• <strong>Rotate into ETH</strong> if ETH/BTC ratio drops below 0.054 (currently 0.052 — already there)<br>• <strong>Hold NVDA</strong> — AI cycle still in early innings, Q1 earnings upcoming<br>• Consider <strong>SOL</strong> as high-beta play with $8.2B DeFi TVL backing<br><br><em>Not financial advice — context only. Want me to set an alert for ETH/BTC ratio too?</em>',t:'13:05:05'}],
+  [{r:'a',m:'AI chip sector deep dive session. I have your previous research notes. What do you need?',t:'12:00:00'}],
+];
+
+function loadChat(idx) {
+  document.querySelectorAll('.cli').forEach((el,i)=>el.classList.toggle('ac',i===idx));
+  const msgs=document.getElementById('chat-msgs'); msgs.innerHTML='';
+  CONVOS[idx].forEach(m=>appendMsg(m.r,m.m,m.t,false));
+}
+
+function appendMsg(role,text,time,animate=true) {
+  const msgs=document.getElementById('chat-msgs');
+  const d=document.createElement('div'); d.className='msg '+(role==='a'?'a':'u');
+  if(animate)d.style.animation='fadein .2s ease';
+  d.innerHTML=`<div class="mb">${text}</div><div class="mt">${time||new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})}</div>`;
+  msgs.appendChild(d); msgs.scrollTop=msgs.scrollHeight;
+}
+
+const REPLIES=[
+  'Based on your watchlist and memory context, here\'s what I found:<br><br>• <strong style="color:var(--green)">Strong upward momentum</strong> — 3 consecutive days above 20-day average<br>• Your Monitor Agent has been tracking this since Feb 20<br>• Memory note: you prefer concise bullet summaries (confidence: 0.91)<br>• Related research report available from Feb 25<br><br>Should I trigger a full Research Agent run to get deeper data on this?',
+  'Looking at your goals and recent agent activity:<br><br>• Research Agent completed a report on this topic 3 days ago (1,842 tokens)<br>• Analysis Agent found a <strong style="color:var(--amber)">78% confidence</strong> signal in the pattern<br>• Your alert for this condition is currently active<br>• Memory: you mentioned tracking AI chip sector Q1 2026 last session<br><br>Want me to add this as a new monitoring goal?',
+  'Checked your history and context:<br><br>• This aligns with your <strong>"AI chip sector Q1 2026"</strong> research goal (65% complete)<br>• Memory Agent has logged your preference for risk-moderate positions<br>• 3 related agent runs in the last 7 days<br>• Summary Agent will include this in Monday\'s weekly report<br><br>I can kick off a new Research Agent run right now if you want fresh web data.',
+  'Great question. Here\'s what I know from your data:<br><br>• Portfolio context: you currently hold relevant exposure in this area<br>• Monitor Agent has been watching this for 5 days without triggers<br>• The Analysis Agent has a pending task on this from your AI chip sector goal<br><br>My recommendation: let the Research Agent gather fresh data first. Shall I trigger that now?',
+];
+let rIdx=0;
+
+function sendMsg() {
+  const inp=document.getElementById('cinput'); const txt=inp.value.trim(); if(!txt)return;
+  appendMsg('u',txt); inp.value='';
+  const msgs=document.getElementById('chat-msgs');
+  const td=document.createElement('div'); td.className='msg a'; td.id='typing';
+  td.innerHTML='<div class="typing"><span></span><span></span><span></span></div>';
+  msgs.appendChild(td); msgs.scrollTop=msgs.scrollHeight;
+  setTimeout(()=>{ const t=document.getElementById('typing');if(t)t.remove(); appendMsg('a',REPLIES[rIdx%REPLIES.length]); rIdx++; }, 1200+Math.random()*800);
+}
+
+function handleKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}}
+
+function toggleTool(el){el.classList.toggle('active-tool');}
+
+function newChat() {
+  CONVOS.push([{r:'a',m:'New conversation started. I have full context from your watchlist, goals, and 23 memory facts. What would you like to explore?',t:new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})}]);
+  const list=document.getElementById('chat-list'); const idx=CONVOS.length-1;
+  const item=document.createElement('div'); item.className='cli';
+  item.innerHTML=`<div class="cli-t">New conversation</div><div class="cli-d">Just now</div>`;
+  item.onclick=()=>{loadChat(idx);document.querySelectorAll('.cli').forEach(c=>c.classList.remove('ac'));item.classList.add('ac');};
+  list.prepend(item);
+  document.querySelectorAll('.cli').forEach(c=>c.classList.remove('ac')); item.classList.add('ac');
+  loadChat(idx);
+}
+
+// ══════════════════════════════════════
+// SIMULATE LIVE ALERT
+// ══════════════════════════════════════
+function simulateLiveAlert() {
+  const assets=['SOL/USD','ETH/USD','SPY'];
+  const asset=assets[Math.floor(Math.random()*assets.length)];
+  const alertBadge=document.getElementById('alert-badge');
+  const current=parseInt(alertBadge.textContent||'0');
+  alertBadge.textContent=current+1;
+  showToast(`⚡ Alert: ${asset} condition triggered!`, 'r');
+  addNotif({type:'alert',icon:'⚡',tag:'Alert',title:`${asset} Alert Triggered`,body:`Monitor Agent detected condition met for ${asset}. Notify Agent sent email.`,time:'Just now',unread:true,color:'red'});
+  // Add to alert list
+  const list=document.getElementById('alert-list'); if(!list)return;
+  const div=document.createElement('div'); div.className='ali trig';
+  div.innerHTML=`<div class="ali-icon">⚡</div><div style="flex:1"><div class="ali-name">${asset} Live Alert</div><div class="ali-cond">Triggered just now by Monitor Agent · Email sent ✓</div></div><span class="ali-pill p-tri">⚡ TRIGGERED</span>`;
+  list.prepend(div);
+}
+
+// ══════════════════════════════════════
+// INIT
+// ══════════════════════════════════════
+drawMiniCharts();
+drawSparklines();
+loadChat(0); chatReady=true;
+renderNotifs();
+
+// Start price updates
+setInterval(updatePrices, 1600);
+
+// Simulate occasional live alert (every 45-90s)
+setTimeout(()=>{ simulateLiveAlert(); setInterval(simulateLiveAlert, 60000+Math.random()*30000); }, 45000+Math.random()*30000);
+</script>
+</body>
+</html>
